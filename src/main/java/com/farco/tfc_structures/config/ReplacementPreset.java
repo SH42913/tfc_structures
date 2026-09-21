@@ -19,14 +19,6 @@ public final class ReplacementPreset {
             TFCWorld.CODEC.listOf().fieldOf("tfcWorldReplacements").forGetter(cfg -> cfg.tfcWorldReplacements)
     ).apply(instance, ReplacementPreset::new));
 
-    public static final String TFC_STONE_TYPE = "STONE";
-    public static final String TFC_BRICK_TYPE = "BRICK";
-    public static final String TFC_WOOD_TYPE = "WOOD";
-    public static final String TFC_SOIL_TYPE = "SOIL";
-    public static final String TFC_SAND_TYPE = "SAND";
-    public static final String TFC_ORE_TYPE = "ORE";
-    public static final String TFC_SKIP_TYPE = "SKIP";
-
     public record Direct(ResourceLocation original, ResourceLocation replacement) {
         public static final Codec<Direct> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("original").forGetter(Direct::original),
@@ -53,10 +45,10 @@ public final class ReplacementPreset {
         }
     }
 
-    public record TFCWorld(ResourceLocation original, String type) {
+    public record TFCWorld(ResourceLocation original, TFCReplacementType type) {
         public static final Codec<TFCWorld> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("original").forGetter(TFCWorld::original),
-                Codec.STRING.fieldOf("type").forGetter(TFCWorld::type)
+                TFCReplacementType.CODEC.fieldOf("type").forGetter(TFCWorld::type)
         ).apply(instance, TFCWorld::new));
     }
 
@@ -67,7 +59,7 @@ public final class ReplacementPreset {
     private boolean mapIsInit;
     private Map<ResourceLocation, ResourceLocation> directMap;
     private HashMap<ResourceLocation, Random.Replacement> randomMap;
-    private Map<ResourceLocation, String> tfcMap;
+    private Map<ResourceLocation, TFCReplacementType> tfcMap;
 
     public ReplacementPreset(List<Direct> directReplacements,
                              List<Random> randomReplacements,
@@ -154,16 +146,11 @@ public final class ReplacementPreset {
                 continue;
             }
 
-            if (entry.type == null || entry.type.isBlank()) {
-                TFCStructuresMod.LOGGER.warn("No TFC type replacement for ID {}, it will be skipped", entry.original);
-                continue;
-            }
-
             tfcMap.put(entry.original, entry.type);
         }
     }
 
-    public Map<ResourceLocation, String> getTfcWorldReplacementMap() {
+    public Map<ResourceLocation, TFCReplacementType> getTfcWorldReplacementMap() {
         return tfcMap;
     }
 }

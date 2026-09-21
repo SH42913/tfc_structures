@@ -281,20 +281,20 @@ public final class PresetContainer {
                 continue;
             }
 
-            String conversionType;
+            TFCReplacementType conversionType;
             Block block = entry.getValue();
             if (woodBlocksSet.contains(block) || containsAny(name, woodNames, woodIgnore)) {
-                conversionType = ReplacementPreset.TFC_WOOD_TYPE;
+                conversionType = TFCReplacementType.WOOD;
             } else if (soilBlockSet.contains(block)) {
-                conversionType = ReplacementPreset.TFC_SOIL_TYPE;
+                conversionType = TFCReplacementType.SOIL;
             } else if (containsAny(name, brickNames)) {
-                conversionType = ReplacementPreset.TFC_BRICK_TYPE;
+                conversionType = TFCReplacementType.BRICK;
             } else if (containsAny(name, sandNames)) {
-                conversionType = ReplacementPreset.TFC_SAND_TYPE;
+                conversionType = TFCReplacementType.SAND;
             } else if (containsAny(name, oreNames)) {
-                conversionType = ReplacementPreset.TFC_ORE_TYPE;
+                conversionType = TFCReplacementType.ORE;
             } else if (containsAny(name, stoneNames, stoneIgnore)) {
-                conversionType = ReplacementPreset.TFC_STONE_TYPE;
+                conversionType = TFCReplacementType.STONE;
             } else {
                 continue;
             }

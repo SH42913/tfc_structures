@@ -1,7 +1,7 @@
 package com.farco.tfc_structures.processors.features;
 
 import com.farco.tfc_structures.TFCStructuresMod;
-import com.farco.tfc_structures.config.ReplacementPreset;
+import com.farco.tfc_structures.config.TFCReplacementType;
 import com.farco.tfc_structures.mixin.tfc.ConnectedGrassBlockAccessorMixin;
 import com.farco.tfc_structures.mixin.tfc.ForestFeatureAccessorMixin;
 import com.farco.tfc_structures.processors.DummySurfaceBuilderContext;
@@ -86,7 +86,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
     private static final Direction[] HORIZONTAL_DIRECTIONS = new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
     private static final Direction[] SEARCH_DIRECTIONS = new Direction[]{Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
-    private final Map<ResourceLocation, String> replacementMap;
+    private final Map<ResourceLocation, TFCReplacementType> replacementMap;
 
     private final Map<Block, Wood.BlockType> blockToWoodBlockTypeMap;
     private final List<Pair<TagKey<Block>, Wood.BlockType>> tagToWoodBlockTypeMappings;
@@ -101,7 +101,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
     private RockSettings cachedSurfaceRock;
     private Wood cachedWood;
 
-    public TFCReplaceFeature(Map<ResourceLocation, String> replacementMap) {
+    public TFCReplaceFeature(Map<ResourceLocation, TFCReplacementType> replacementMap) {
         this.replacementMap = replacementMap;
 
         blockToWoodBlockTypeMap = Map.of(
@@ -213,26 +213,25 @@ public class TFCReplaceFeature implements ReplaceFeature {
             return null;
         }
 
-        String replacementType = replacementMap.get(originalLocation);
+        TFCReplacementType replacementType = replacementMap.get(originalLocation);
         if (replacementType == null) {
             return null;
         }
 
         return switch (replacementType) {
-            case ReplacementPreset.TFC_SKIP_TYPE -> null;
-            case ReplacementPreset.TFC_STONE_TYPE ->
+            case SKIP -> null;
+            case STONE ->
                     replaceTFCStone(originalState, originalState.is(TFCStructuresMod.MOSSY_TAG)
                             ? Rock.BlockType.MOSSY_COBBLE
                             : Rock.BlockType.SMOOTH);
-            case ReplacementPreset.TFC_BRICK_TYPE ->
+            case BRICK ->
                     replaceTFCStone(originalState, originalState.is(TFCStructuresMod.MOSSY_TAG)
                             ? Rock.BlockType.MOSSY_BRICKS
                             : Rock.BlockType.BRICKS);
-            case ReplacementPreset.TFC_WOOD_TYPE -> replaceTFCWood(originalState);
-            case ReplacementPreset.TFC_SOIL_TYPE -> replaceTFCSoil(level, pos, originalState);
-            case ReplacementPreset.TFC_SAND_TYPE -> replaceTFCSand(level, pos, originalState);
-            case ReplacementPreset.TFC_ORE_TYPE -> replaceTFCOre(originalState);
-            default -> throw new RuntimeException("Type " + replacementType + " is not supported");
+            case WOOD -> replaceTFCWood(originalState);
+            case SOIL -> replaceTFCSoil(level, pos, originalState);
+            case SAND -> replaceTFCSand(level, pos, originalState);
+            case ORE -> replaceTFCOre(originalState);
         };
     }
 
