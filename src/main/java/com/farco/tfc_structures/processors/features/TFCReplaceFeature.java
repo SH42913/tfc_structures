@@ -664,9 +664,11 @@ public class TFCReplaceFeature implements ReplaceFeature {
         var soilContext = buildSoilContext(helper.level, groundPos);
         var grassState = SurfaceStates.GRASS.getState(soilContext);
         if (newBlock instanceof CropBlock) {
-            var connectedGrassAccessor = (ConnectedGrassBlockAccessorMixin) grassState.getBlock();
-            var farmlandState = connectedGrassAccessor.getFarmlandSupplier().get().defaultBlockState();
-            helper.setPostProcessBlock(groundPos, farmlandState);
+            // In dry regions SurfaceStates.GRASS returns sand instead of grass, so there is no farmland to place
+            if (grassState.getBlock() instanceof ConnectedGrassBlockAccessorMixin connectedGrassAccessor) {
+                var farmlandState = connectedGrassAccessor.getFarmlandSupplier().get().defaultBlockState();
+                helper.setPostProcessBlock(groundPos, farmlandState);
+            }
         } else if (newBlock instanceof WildCropBlock) {
             helper.setPostProcessBlock(groundPos, grassState);
         }
