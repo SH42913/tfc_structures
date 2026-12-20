@@ -1,0 +1,75 @@
+name: Release on merge
+
+# When a PR from a version branch (X.Y.Z) is merged into master:
+# builds the mod and creates a draft release X.Y.Z with the jar attached.
+# The tag X.Y.Z is created on the merge commit when the draft is published.
+on:
+  pull_request:
+    types: [ closed ]
+    branches: [ master ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.head_ref }}
+      SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Check branch name
+        id: check
+        run: |
+          if [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Branch '$TAG' is not a version (X.Y.Z), skipping release"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Check mod_version
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          MOD_VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          if [[ "$MOD_VERSION" != *"-$TAG" ]]; then
+            echo "mod_version '$MOD_VERSION' does not match tag '$TAG'"
+            exit 1
+          fi
+
+      - name: Check release and tag do not exist
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release '$TAG' already exists (maybe a draft)"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "Tag '$TAG' already exists"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build
+        if: steps.check.outputs.ok == 'true'
+        run: ./gradlew build
+
+      - name: Create draft release
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          gh release create "$TAG" build/libs/*.jar \
+            --draft \
+            --target "$SHA" \
+            --title "$TAG" \
+            --generate-notes
