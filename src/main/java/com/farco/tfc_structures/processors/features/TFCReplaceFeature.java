@@ -68,10 +68,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class TFCReplaceFeature implements ReplaceFeature {
     private static final TagKey<ConfiguredFeature<?, ?>> FOREST_TREES_TAG = TagKey.create(
@@ -540,31 +537,33 @@ public class TFCReplaceFeature implements ReplaceFeature {
         }
 
         BlockPos bottomPos = detectBottomBlock(helper.level, pos, originalBlock);
+        BlockPos topPos = detectTopBlock(helper.level, pos, originalBlock);
         postProcessGroundUnderPlant(bottomPos, newBlock, helper);
 
-        BlockPos currentPos = bottomPos;
-        BlockPos topPos = detectTopBlock(helper.level, pos, originalBlock);
+        BlockPos upperPos = bottomPos.above();
+        boolean canPlaceUpper = upperPos.getY() <= topPos.getY() || helper.level.isEmptyBlock(upperPos);
+
         BlockState baseState = helper.copyProperties(newBlock.defaultBlockState(), newState);
-        while (currentPos.getY() < topPos.getY()) {
-            var state = baseState;
-            if (isTallPlant) {
-                state = state.setValue(tallPlantProperty, ITallPlant.Part.LOWER);
-            } else {
-                state = state.setValue(doubleCropProperty, DoubleCropBlock.Part.BOTTOM);
-            }
-
-            helper.setPostProcessBlock(currentPos, state);
-            currentPos = currentPos.above();
+        if (canPlaceUpper && newBlock instanceof DoubleCropBlock crop) {
+            var ageProperty = crop.getAgeProperty();
+            baseState = baseState.setValue(ageProperty, Collections.max(ageProperty.getPossibleValues()));
         }
 
-        var topState = baseState;
-        if (isTallPlant) {
-            topState = topState.setValue(tallPlantProperty, ITallPlant.Part.UPPER);
-        } else {
-            topState = topState.setValue(doubleCropProperty, DoubleCropBlock.Part.TOP);
+        BlockState lowerState = isTallPlant
+                ? baseState.setValue(tallPlantProperty, ITallPlant.Part.LOWER)
+                : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.BOTTOM);
+        helper.setPostProcessBlock(bottomPos, lowerState);
+
+        if (canPlaceUpper) {
+            BlockState upperState = isTallPlant
+                    ? baseState.setValue(tallPlantProperty, ITallPlant.Part.UPPER)
+                    : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.TOP);
+            helper.setPostProcessBlock(upperPos, upperState);
         }
 
-        helper.setPostProcessBlock(topPos, topState);
+        for (BlockPos extraPos = upperPos.above(); extraPos.getY() <= topPos.getY(); extraPos = extraPos.above()) {
+            helper.setPostProcessBlock(extraPos, Blocks.AIR.defaultBlockState());
+        }
     }
 
     private static void postProcessDecayingBlock(BlockPos pos, Block newBlock, PostProcessHelper helper) {

@@ -9,6 +9,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -54,14 +55,20 @@ public class DirectReplaceFeature implements ReplaceFeature {
         }
 
         var doubleBlockHalfProperty = BlockStateProperties.DOUBLE_BLOCK_HALF;
-        if (newState.hasProperty(doubleBlockHalfProperty)) {
-            DoubleBlockHalf value = newState.getValue(doubleBlockHalfProperty);
-            if (value == DoubleBlockHalf.LOWER) {
-                secondPartState = secondPartState.setValue(doubleBlockHalfProperty, DoubleBlockHalf.UPPER);
-                postProcessHelper.setPostProcessBlock(pos.above(), secondPartState);
+        if (originalState.hasProperty(doubleBlockHalfProperty) && !newState.hasProperty(doubleBlockHalfProperty)) {
+            if (originalState.getValue(doubleBlockHalfProperty) == DoubleBlockHalf.UPPER) {
+                postProcessHelper.setPostProcessBlock(pos, Blocks.AIR.defaultBlockState());
+            }
+        } else if (newState.hasProperty(doubleBlockHalfProperty)) {
+            boolean isLower = newState.getValue(doubleBlockHalfProperty) == DoubleBlockHalf.LOWER;
+            BlockPos secondPartPos = isLower ? pos.above() : pos.below();
+            BlockState stateAtSecondPart = postProcessHelper.level.getBlockState(secondPartPos);
+            if (stateAtSecondPart.isAir() || stateAtSecondPart.is(originalState.getBlock())) {
+                DoubleBlockHalf half = isLower ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER;
+                secondPartState = secondPartState.setValue(doubleBlockHalfProperty, half);
+                postProcessHelper.setPostProcessBlock(secondPartPos, secondPartState);
             } else {
-                secondPartState = secondPartState.setValue(doubleBlockHalfProperty, DoubleBlockHalf.LOWER);
-                postProcessHelper.setPostProcessBlock(pos.below(), secondPartState);
+                postProcessHelper.setPostProcessBlock(pos, Blocks.AIR.defaultBlockState());
             }
         }
     }
