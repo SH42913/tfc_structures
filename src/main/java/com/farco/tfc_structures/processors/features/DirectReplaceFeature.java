@@ -51,13 +51,13 @@ public class DirectReplaceFeature implements ReplaceFeature {
                 direction = direction.getOpposite();
             }
 
-            postProcessHelper.setPostProcessBlock(pos.relative(direction), secondPartState);
+            postProcessHelper.replaceOtherBlock(pos.relative(direction), secondPartState);
         }
 
         var doubleBlockHalfProperty = BlockStateProperties.DOUBLE_BLOCK_HALF;
         if (originalState.hasProperty(doubleBlockHalfProperty) && !newState.hasProperty(doubleBlockHalfProperty)) {
             if (originalState.getValue(doubleBlockHalfProperty) == DoubleBlockHalf.UPPER) {
-                postProcessHelper.setPostProcessBlock(pos, Blocks.AIR.defaultBlockState());
+                postProcessHelper.updateBlock(pos, Blocks.AIR.defaultBlockState());
             }
         } else if (newState.hasProperty(doubleBlockHalfProperty)) {
             boolean isLower = newState.getValue(doubleBlockHalfProperty) == DoubleBlockHalf.LOWER;
@@ -66,9 +66,9 @@ public class DirectReplaceFeature implements ReplaceFeature {
             if (stateAtSecondPart.isAir() || stateAtSecondPart.is(originalState.getBlock())) {
                 DoubleBlockHalf half = isLower ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER;
                 secondPartState = secondPartState.setValue(doubleBlockHalfProperty, half);
-                postProcessHelper.setPostProcessBlock(secondPartPos, secondPartState);
+                postProcessHelper.replaceOtherBlock(secondPartPos, secondPartState);
             } else {
-                postProcessHelper.setPostProcessBlock(pos, Blocks.AIR.defaultBlockState());
+                postProcessHelper.updateBlock(pos, Blocks.AIR.defaultBlockState());
             }
         }
     }

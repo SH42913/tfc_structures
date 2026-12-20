@@ -555,7 +555,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
         }
 
         newState = newState.setValue(fluidProperty, fluidProperty.keyFor(fluid));
-        helper.level.setBlock(pos, newState, Block.UPDATE_NONE);
+        helper.updateBlock(pos, newState);
         return newState;
     }
 
@@ -585,17 +585,17 @@ public class TFCReplaceFeature implements ReplaceFeature {
         BlockState lowerState = isTallPlant
                 ? baseState.setValue(tallPlantProperty, ITallPlant.Part.LOWER)
                 : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.BOTTOM);
-        helper.setPostProcessBlock(bottomPos, lowerState);
+        helper.replaceOtherBlock(bottomPos, lowerState);
 
         if (canPlaceUpper) {
             BlockState upperState = isTallPlant
                     ? baseState.setValue(tallPlantProperty, ITallPlant.Part.UPPER)
                     : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.TOP);
-            helper.setPostProcessBlock(upperPos, upperState);
+            helper.replaceOtherBlock(upperPos, upperState);
         }
 
         for (BlockPos extraPos = upperPos.above(); extraPos.getY() <= topPos.getY(); extraPos = extraPos.above()) {
-            helper.setPostProcessBlock(extraPos, Blocks.AIR.defaultBlockState());
+            helper.replaceOtherBlock(extraPos, Blocks.AIR.defaultBlockState());
         }
     }
 
@@ -659,7 +659,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
 
         if (chosenDirection != null && newState.getValue(BlockStateProperties.HORIZONTAL_FACING) != chosenDirection) {
             newState = newState.setValue(BlockStateProperties.HORIZONTAL_FACING, chosenDirection);
-            helper.level.setBlock(pos, newState, Block.UPDATE_NONE);
+            helper.updateBlock(pos, newState);
         }
     }
 
@@ -699,10 +699,10 @@ public class TFCReplaceFeature implements ReplaceFeature {
             // In dry regions SurfaceStates.GRASS returns sand instead of grass, so there is no farmland to place
             if (grassState.getBlock() instanceof ConnectedGrassBlockAccessorMixin connectedGrassAccessor) {
                 var farmlandState = connectedGrassAccessor.getFarmlandSupplier().get().defaultBlockState();
-                helper.setPostProcessBlock(groundPos, farmlandState);
+                helper.replaceOtherBlock(groundPos, farmlandState);
             }
         } else if (newBlock instanceof WildCropBlock) {
-            helper.setPostProcessBlock(groundPos, grassState);
+            helper.replaceOtherBlock(groundPos, grassState);
         }
     }
 }
