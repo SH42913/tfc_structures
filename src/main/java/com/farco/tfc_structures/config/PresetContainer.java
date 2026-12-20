@@ -21,11 +21,10 @@ public final class PresetContainer {
 
     private final Path presetsFolderPath;
     private final JsonConfigProvider configProvider;
-    private final HashMap<String, ReplacementPreset> presets;
+    // Replaced as a whole on reload, so worldgen threads never see a map being modified
+    private volatile Map<String, ReplacementPreset> presets = Map.of();
 
     public PresetContainer(Path configFolderPath) {
-        this.presets = new HashMap<>();
-
         presetsFolderPath = configFolderPath.resolve(FOLDER_NAME);
         configProvider = new JsonConfigProvider(presetsFolderPath);
     }
@@ -35,6 +34,7 @@ public final class PresetContainer {
             createDefaultPresets();
         }
 
+        var loadedPresets = new HashMap<String, ReplacementPreset>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(presetsFolderPath)) {
             for (Path path : stream) {
                 if (!Files.isRegularFile(path)) {
@@ -50,11 +50,13 @@ public final class PresetContainer {
 
                 var lastDotIndex = fileNameWithExt.lastIndexOf('.');
                 var fileName = fileNameWithExt.substring(0, lastDotIndex);
-                presets.put(fileName, preset);
+                loadedPresets.put(fileName, preset);
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+
+        presets = loadedPresets;
     }
 
     public ReplacementPreset getPresetByName(String name) {

@@ -77,7 +77,8 @@ public final class ReplacementPreset {
         this.tfcWorldReplacements = tfcWorldReplacements;
     }
 
-    public void createMapsIfNeed(Registry<Block> blockRegistry) {
+    // Called lazily from parallel worldgen threads
+    public synchronized void createMapsIfNeed(Registry<Block> blockRegistry) {
         if (mapIsInit) {
             return;
         }
