@@ -20,7 +20,6 @@ import net.minecraftforge.event.AddPackFindersEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -47,10 +46,13 @@ public class TFCStructuresMod {
     private static final JsonConfigProvider CONFIG_PROVIDER;
 
     public final static PresetContainer presetContainer;
-    public static StructureConfig structureConfig;
-    public static WorldgenConfig worldgenConfig;
 
-    private DatapackGenerator DATAPACK_GENERATOR;
+    public record LoadedConfigs(DatapackGenerator datapackGenerator,
+                                StructureConfig structure,
+                                WorldgenConfig worldgen) {
+    }
+
+    private static volatile LoadedConfigs configs;
 
     static {
         LOGGER = LogUtils.getLogger();
@@ -65,23 +67,60 @@ public class TFCStructuresMod {
         IEventBus modEventBus = modLoadingContext.getModEventBus();
         modEventBus.addListener(this::addPackFinder);
         modEventBus.addListener(this::onConfigLoading);
-        modLoadingContext.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC, MODID + "/common-config.toml");
+        modEventBus.addListener(this::onConfigReloading);
+        CommonConfig.register(modLoadingContext);
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerAboutToStart);
     }
 
-    private void onConfigLoading(ModConfigEvent event) {
+    public static LoadedConfigs getConfigs() {
+        return getConfigs(false);
+    }
+
+    private static LoadedConfigs getConfigs(boolean forceReload) {
+        LoadedConfigs loaded = configs;
+        if (loaded != null && !forceReload) {
+            return loaded;
+        }
+
+        synchronized (TFCStructuresMod.class) {
+            if (configs == null || forceReload) {
+                configs = loadConfigs();
+            }
+            return configs;
+        }
+    }
+
+    // Must be called only under TFCStructuresMod.class lock
+    private static LoadedConfigs loadConfigs() {
+        if (!CommonConfig.isLoaded()) {
+            LOGGER.warn("{} common config is not loaded yet, default values will be used", MODID);
+        }
+
+        CommonConfig.refreshAllowedDimensions();
+
+        String datapacksFolderName = CommonConfig.getDatapacksFolder();
+        Path datapacksFolderPath = FMLPaths.GAMEDIR.get().resolve(datapacksFolderName);
+        DatapackGenerator datapackGenerator = new DatapackGenerator(datapacksFolderPath);
+        LOGGER.info("{} will use \"{}\" as datapacks folder", MODID, datapacksFolderName);
+
+        StructureConfig structureConfig = CONFIG_PROVIDER.load(StructureConfig.CONFIG_NAME, StructureConfig.CODEC, StructureConfig::getDefaultConfig);
+        WorldgenConfig worldgenConfig = CONFIG_PROVIDER.load(WorldgenConfig.CONFIG_NAME, WorldgenConfig.CODEC, WorldgenConfig::getDefaultConfig);
+        presetContainer.loadPresets();
+
+        LOGGER.info("{} configs loaded", MODID);
+        return new LoadedConfigs(datapackGenerator, structureConfig, worldgenConfig);
+    }
+
+    private void onConfigLoading(ModConfigEvent.Loading event) {
         if (event.getConfig().getModId().equals(MODID)) {
-            String datapacksFolderName = CommonConfig.DATAPACKS_FOLDER.get();
-            Path datapacksFolderPath = FMLPaths.GAMEDIR.get().resolve(datapacksFolderName);
-            DATAPACK_GENERATOR = new DatapackGenerator(datapacksFolderPath);
-            LOGGER.info("{} will use \"{}\" as datapacks folder", MODID, datapacksFolderName);
+            getConfigs();
+        }
+    }
 
-            structureConfig = CONFIG_PROVIDER.load(StructureConfig.CONFIG_NAME, StructureConfig.CODEC, StructureConfig::getDefaultConfig);
-            worldgenConfig = CONFIG_PROVIDER.load(WorldgenConfig.CONFIG_NAME, WorldgenConfig.CODEC, WorldgenConfig::getDefaultConfig);
-            presetContainer.loadPresets();
-
-            LOGGER.info("{} configs loaded", MODID);
+    private void onConfigReloading(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getModId().equals(MODID)) {
+            getConfigs(true);
         }
     }
 
@@ -90,17 +129,24 @@ public class TFCStructuresMod {
             return;
         }
 
+        LoadedConfigs loaded = getConfigs();
+
         if (TFC_IS_LOADED) {
             event.addRepositorySource(TFCOnlyDatapack.getSource());
             LOGGER.info("Added TFC only datapack for {}", MODID);
         }
 
-        DATAPACK_GENERATOR.refreshDatapack(worldgenConfig);
-        event.addRepositorySource(DATAPACK_GENERATOR.getDatapackSource());
+        DatapackGenerator generator = loaded.datapackGenerator();
+        generator.refreshDatapack(loaded.worldgen());
+        event.addRepositorySource(generator.getDatapackSource());
         LOGGER.info("Added generated datapack for {}", MODID);
     }
 
     private void onServerAboutToStart(ServerAboutToStartEvent event) {
+        LoadedConfigs loaded = getConfigs();
+        WorldgenConfig worldgenConfig = loaded.worldgen();
+        StructureConfig structureConfig = loaded.structure();
+
         RegistryAccess.Frozen registryAccess = event.getServer().registryAccess();
 
         Registry<Structure> structureRegistry = registryAccess.registryOrThrow(Registries.STRUCTURE);
@@ -111,7 +157,7 @@ public class TFCStructuresMod {
         structureConfig.refreshUnused(structureRegistry);
         CONFIG_PROVIDER.save(StructureConfig.CONFIG_NAME, structureConfig, StructureConfig.CODEC);
 
-        if (CommonConfig.BIOMES_TAGS_STRUCTURES_TO_LOGS.get()) {
+        if (CommonConfig.getBiomesTagsStructuresToLogs()) {
             Registry<Biome> biomeRegistry = registryAccess.registryOrThrow(Registries.BIOME);
             for (ResourceLocation location : biomeRegistry.keySet()) {
                 LOGGER.info("[BIOME] {}", location.toString());

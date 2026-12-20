@@ -14,7 +14,7 @@ public class StructureMixin {
     @Inject(method = "biomes", at = @At("RETURN"), cancellable = true)
     private void injectBiomes(CallbackInfoReturnable<HolderSet<Biome>> cir) {
         Structure self = (Structure) (Object) this;
-        HolderSet<Biome> biomes = TFCStructuresMod.worldgenConfig.getStructureBiomes(self);
+        HolderSet<Biome> biomes = TFCStructuresMod.getConfigs().worldgen().getStructureBiomes(self);
         if (biomes != null) {
             cir.setReturnValue(biomes);
         }

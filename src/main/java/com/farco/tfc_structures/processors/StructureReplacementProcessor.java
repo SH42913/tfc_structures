@@ -170,7 +170,7 @@ public class StructureReplacementProcessor {
                 ? structureData.lootTablesOverrideMap().get(originalLootTable)
                 : null;
 
-        if (newLootTable == null && CommonConfig.FALLBACK_TO_TFC_STRUCTURES_LOOT.get()) {
+        if (newLootTable == null && CommonConfig.getFallbackToTfcStructuresLoot()) {
             newLootTable = originalLootTable.replaceFirst("minecraft", TFCStructuresMod.MODID);
         }
 

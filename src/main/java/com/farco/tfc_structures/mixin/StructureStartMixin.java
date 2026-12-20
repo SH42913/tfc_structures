@@ -49,7 +49,7 @@ public abstract class StructureStartMixin {
             return;
         }
 
-        @Nullable StructureConfig.Data structureData = TFCStructuresMod.structureConfig.getDataByLocation(location);
+        @Nullable StructureConfig.Data structureData = TFCStructuresMod.getConfigs().structure().getDataByLocation(location);
         if (structureData == null) {
             TFCStructuresMod.LOGGER.warn("Can't get structure data for {}", location);
             return;

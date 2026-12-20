@@ -5,9 +5,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,33 +15,32 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@Mod.EventBusSubscriber(modid = TFCStructuresMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class CommonConfig {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
-    public static final ForgeConfigSpec.ConfigValue<String> DATAPACKS_FOLDER = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<String> DATAPACKS_FOLDER = BUILDER
             .comment("Folder relative to game folder where datapacks(incl. generated one) will be placed")
             .comment("Eg, you can use \"datapacks\" name to load all datapacks from that folder")
             .comment("Be cautious, all datapacks in this folder will always be loaded")
             .define("datapacksFolder", TFCStructuresMod.MODID + "_datapacks");
 
-    public static final ForgeConfigSpec.BooleanValue BIOMES_TAGS_STRUCTURES_TO_LOGS = BUILDER
+    private static final ForgeConfigSpec.BooleanValue BIOMES_TAGS_STRUCTURES_TO_LOGS = BUILDER
             .comment("Print all biomes, biome tags and structures to logs upon world loading")
             .comment("You'll able to find it with [BIOME], [BIOME_TAG] and [STRUCTURE] tags")
             .define("biomesTagsStructuresToLogs", false);
 
-    public static final ForgeConfigSpec.BooleanValue FALLBACK_TO_TFC_STRUCTURES_LOOT = BUILDER
+    private static final ForgeConfigSpec.BooleanValue FALLBACK_TO_TFC_STRUCTURES_LOOT = BUILDER
             .comment("Should Dynamic TFC Structures fallback to mod built-in loot tables or not")
             .comment("It will be happen if mod can't get overridden loot table from lootTablesOverrideMap of Structure")
             .comment("(eg, it will use tfc_structures:chests/desert_pyramid instead of minecraft:chests/desert_pyramid)")
             .define("fallbackToTfcStructuresLoot", true);
 
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ALLOWED_DIMENSIONS = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> ALLOWED_DIMENSIONS = BUILDER
             .comment("Dimensions where structure blocks will be replaced")
             .comment("Empty list disables block replacements in all dimensions")
             .defineListAllowEmpty("allowedDimensions", List.of(Level.OVERWORLD.location().toString()), CommonConfig::validateDimensionId);
 
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MOSSY_BLOCKS = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> MOSSY_BLOCKS = BUILDER
             .comment("List to separate mossy blocks from others (it will generate #mossy_stones tag)")
             .defineList("mossyBlocks", List.of(
                     "minecraft:mossy_cobblestone",
@@ -55,7 +53,7 @@ public class CommonConfig {
                     "minecraft:mossy_stone_bricks"
             ), CommonConfig::validateBlockIds);
 
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> STRIPPED_LOGS = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> STRIPPED_LOGS = BUILDER
             .comment("List to separate stripped logs from others (it will generate #stripped_log tag)")
             .defineList("strippedLogs", List.of(
                     "minecraft:stripped_oak_log",
@@ -68,7 +66,7 @@ public class CommonConfig {
                     "minecraft:stripped_cherry_log"
             ), CommonConfig::validateBlockIds);
 
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> STRIPPED_WOOD = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> STRIPPED_WOOD = BUILDER
             .comment("List to separate stripped wood from others (it will generate #stripped_wood tag)")
             .defineList("strippedWood", List.of(
                     "minecraft:stripped_oak_wood",
@@ -81,7 +79,7 @@ public class CommonConfig {
                     "minecraft:stripped_cherry_wood"
             ), CommonConfig::validateBlockIds);
 
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> CRACKED_BRICKS = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> CRACKED_BRICKS = BUILDER
             .comment("List to separate cracked bricks from others (it will generate #cracked_bricks tag)")
             .defineList("crackedBricks", List.of(
                     "minecraft:cracked_stone_bricks",
@@ -89,13 +87,66 @@ public class CommonConfig {
                     "minecraft:cracked_deepslate_tiles"
             ), CommonConfig::validateBlockIds);
 
-    public static final ForgeConfigSpec.ConfigValue<String> DEFAULT_EMPTY_CHEST_LOOT_TABLE = BUILDER
+    private static final ForgeConfigSpec.ConfigValue<String> DEFAULT_EMPTY_CHEST_LOOT_TABLE = BUILDER
             .comment("Loot table that will be used as emptyChestLootTable field for every new Structure in StructureConfig")
             .define("defaultEmptyChestLootTable", "");
 
-    public static final ForgeConfigSpec SPEC = BUILDER.build();
+    private static final ForgeConfigSpec SPEC = BUILDER.build();
 
-    public static Set<ResourceLocation> allowedDimensionsSet;
+    private static final String FILE_NAME = TFCStructuresMod.MODID + "/common-config.toml";
+
+    private static volatile Set<ResourceLocation> allowedDimensionsSet;
+
+    public static void register(FMLJavaModLoadingContext modLoadingContext) {
+        modLoadingContext.registerConfig(ModConfig.Type.COMMON, SPEC, FILE_NAME);
+    }
+
+    public static boolean isLoaded() {
+        return SPEC.isLoaded();
+    }
+
+    public static String getDatapacksFolder() {
+        return getValueOrDefault(DATAPACKS_FOLDER);
+    }
+
+    public static boolean getBiomesTagsStructuresToLogs() {
+        return getValueOrDefault(BIOMES_TAGS_STRUCTURES_TO_LOGS);
+    }
+
+    public static boolean getFallbackToTfcStructuresLoot() {
+        return getValueOrDefault(FALLBACK_TO_TFC_STRUCTURES_LOOT);
+    }
+
+    public static List<? extends String> getMossyBlocks() {
+        return getValueOrDefault(MOSSY_BLOCKS);
+    }
+
+    public static List<? extends String> getStrippedLogs() {
+        return getValueOrDefault(STRIPPED_LOGS);
+    }
+
+    public static List<? extends String> getStrippedWood() {
+        return getValueOrDefault(STRIPPED_WOOD);
+    }
+
+    public static List<? extends String> getCrackedBricks() {
+        return getValueOrDefault(CRACKED_BRICKS);
+    }
+
+    public static String getDefaultEmptyChestLootTable() {
+        return getValueOrDefault(DEFAULT_EMPTY_CHEST_LOOT_TABLE);
+    }
+
+    private static <T> T getValueOrDefault(ForgeConfigSpec.ConfigValue<T> value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    public static void refreshAllowedDimensions() {
+        allowedDimensionsSet = getValueOrDefault(ALLOWED_DIMENSIONS).stream()
+                .map(ResourceLocation::tryParse)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toUnmodifiableSet());
+    }
 
     private static boolean validateDimensionId(Object dimensionId) {
         return dimensionId instanceof String && ResourceLocation.tryParse((String) dimensionId) != null;
@@ -110,30 +161,17 @@ public class CommonConfig {
         }
     }
 
-    @SubscribeEvent
-    static void onLoad(final ModConfigEvent event) {
-        if (!event.getConfig().getModId().equals(TFCStructuresMod.MODID)) {
-            return;
-        }
-
-        if (event instanceof ModConfigEvent.Loading || event instanceof ModConfigEvent.Reloading) {
-            allowedDimensionsSet = ALLOWED_DIMENSIONS.get().stream()
-                    .map(ResourceLocation::tryParse)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
-        }
-    }
-
     public static boolean isAvailableToReplace(@NotNull WorldGenLevel worldGenLevel) {
-        if (allowedDimensionsSet == null) {
+        Set<ResourceLocation> dimensions = allowedDimensionsSet;
+        if (dimensions == null) {
             TFCStructuresMod.LOGGER.warn("allowedDimensions has not been loaded yet, skipping block replacements");
             return false;
         }
 
-        if (allowedDimensionsSet.isEmpty()) {
+        if (dimensions.isEmpty()) {
             return false;
         }
 
-        return allowedDimensionsSet.contains(worldGenLevel.getLevel().dimension().location());
+        return dimensions.contains(worldGenLevel.getLevel().dimension().location());
     }
 }
