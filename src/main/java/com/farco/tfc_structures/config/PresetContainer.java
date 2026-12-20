@@ -99,13 +99,13 @@ public final class PresetContainer {
         list.add(new ReplacementPreset.Direct("minecraft:white_tulip", "tfc:plant/tulip_white"));
         list.add(new ReplacementPreset.Direct("minecraft:pink_tulip", "tfc:plant/tulip_pink"));
         list.add(new ReplacementPreset.Direct("minecraft:oxeye_daisy", "tfc:plant/oxeye_daisy"));
-        list.add(new ReplacementPreset.Direct("minecraft:cornflower", "tfc:plant/pickerelweed"));
+        list.add(new ReplacementPreset.Direct("minecraft:cornflower", "tfc:plant/grape_hyacinth"));
         list.add(new ReplacementPreset.Direct("minecraft:lily_of_the_valley", "tfc:plant/lily_of_the_valley"));
         list.add(new ReplacementPreset.Direct("minecraft:pink_petals", "tfc:plant/maiden_pink"));
-        list.add(new ReplacementPreset.Direct("minecraft:sunflower", "tfc:plant/calendula"));
+        list.add(new ReplacementPreset.Direct("minecraft:sunflower", "tfc:plant/hibiscus"));
         list.add(new ReplacementPreset.Direct("minecraft:lilac", "tfc:plant/lilac"));
         list.add(new ReplacementPreset.Direct("minecraft:rose_bush", "tfc:plant/rose"));
-        list.add(new ReplacementPreset.Direct("minecraft:peony", "tfc:plant/pulsatilla"));
+        list.add(new ReplacementPreset.Direct("minecraft:peony", "tfc:plant/foxglove"));
         list.add(new ReplacementPreset.Direct("minecraft:grass", "tfc:plant/bromegrass"));
         list.add(new ReplacementPreset.Direct("minecraft:fern", "tfc:plant/lady_fern"));
         list.add(new ReplacementPreset.Direct("minecraft:dead_bush", "tfc:plant/dead_bush"));
@@ -115,6 +115,7 @@ public final class PresetContainer {
         list.add(new ReplacementPreset.Direct("minecraft:seagrass", "tfc:plant/turtle_grass"));
         list.add(new ReplacementPreset.Direct("minecraft:sea_pickle", "tfc:sea_pickle"));
         list.add(new ReplacementPreset.Direct("minecraft:kelp", "tfc:plant/leafy_kelp"));
+        list.add(new ReplacementPreset.Direct("minecraft:kelp_plant", "tfc:plant/leafy_kelp_plant"));
         list.add(new ReplacementPreset.Direct("minecraft:granite", "tfc:rock/hardened/granite"));
         list.add(new ReplacementPreset.Direct("minecraft:granite_stairs", "tfc:rock/raw/granite_stairs"));
         list.add(new ReplacementPreset.Direct("minecraft:granite_slab", "tfc:rock/raw/granite_slab"));
@@ -203,17 +204,12 @@ public final class PresetContainer {
                         "tfc:crop/barley",
                         "tfc:crop/oat",
                         "tfc:crop/rye",
-                        "tfc:crop/maize",
-                        "tfc:crop/wheat",
-                        "tfc:crop/rice"
+                        "tfc:crop/wheat"
                 )),
                 new ReplacementPreset.Random("minecraft:beetroots", true, List.of(
                         "tfc:crop/beet",
                         "tfc:crop/cabbage",
-                        "tfc:crop/green_bean",
-                        "tfc:crop/soybean",
-                        "tfc:crop/jute",
-                        "tfc:crop/papyrus"
+                        "tfc:crop/soybean"
                 )),
                 new ReplacementPreset.Random("minecraft:potatoes", true, List.of(
                         "tfc:crop/potato",
@@ -221,12 +217,10 @@ public final class PresetContainer {
                         "tfc:crop/garlic",
                         "tfc:crop/pumpkin",
                         "tfc:crop/melon",
-                        "tfc:crop/squash",
-                        "tfc:crop/sugarcane"
+                        "tfc:crop/squash"
                 )),
                 new ReplacementPreset.Random("minecraft:carrots", true, List.of(
                         "tfc:crop/carrot",
-                        "tfc:crop/tomato",
                         "tfc:crop/yellow_bell_pepper",
                         "tfc:crop/red_bell_pepper"
                 )),

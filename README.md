@@ -60,6 +60,10 @@ By default, there are two presets: `no-replace` (empty preset) and `overworld-co
 presets
 yourself (don't forget to assign a preset to a structure in `structures_config.json`).
 
+Default presets are created only when the `config/tfc_structures/presets` folder doesn't exist. Default presets may be
+improved in new mod versions, so after updating the mod it's recommended to delete (or back up) the `presets` folder to
+get the latest defaults, and then re-apply your own changes.
+
 If you are annoyed by a lot of structures in one place,
 you may also be interested in installing
 [Sparse Structures](https://www.curseforge.com/minecraft/mc-mods/sparse-structures).
