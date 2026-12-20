@@ -111,7 +111,7 @@ public class StructureReplacementProcessor {
             }
 
             for (ReplaceFeature feature : replaceFeatures) {
-                feature.postProcessBlock(pos, originalBlock, newBlock, newState, postProcessHelper);
+                feature.postProcessBlock(pos, originalState, newBlock, newState, postProcessHelper);
             }
         }
 

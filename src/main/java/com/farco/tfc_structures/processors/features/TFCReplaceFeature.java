@@ -522,8 +522,8 @@ public class TFCReplaceFeature implements ReplaceFeature {
     }
 
     @Override
-    public void postProcessBlock(BlockPos pos, Block originalBlock, Block newBlock, BlockState newState, PostProcessHelper postProcessHelper) {
-        postProcessTallPlants(pos, originalBlock, newBlock, newState, postProcessHelper);
+    public void postProcessBlock(BlockPos pos, BlockState originalState, Block newBlock, BlockState newState, PostProcessHelper postProcessHelper) {
+        postProcessTallPlants(pos, originalState.getBlock(), newBlock, newState, postProcessHelper);
 
         postProcessDecayingBlock(pos, newBlock, postProcessHelper);
         postProcessShelves(pos, newState, postProcessHelper);
