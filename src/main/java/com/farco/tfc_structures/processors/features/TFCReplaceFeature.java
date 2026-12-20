@@ -22,6 +22,9 @@ import net.dries007.tfc.common.blocks.soil.SoilBlockType;
 import net.dries007.tfc.common.blocks.wood.Wood;
 import net.dries007.tfc.common.capabilities.food.FoodCapability;
 import net.dries007.tfc.common.capabilities.food.IFood;
+import net.dries007.tfc.common.fluids.FluidProperty;
+import net.dries007.tfc.common.fluids.IFluidLoggable;
+import net.dries007.tfc.common.fluids.TFCFluids;
 import net.dries007.tfc.util.Metal;
 import net.dries007.tfc.util.climate.OverworldClimateModel;
 import net.dries007.tfc.world.TFCChunkGenerator;
@@ -63,6 +66,8 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
@@ -520,10 +525,38 @@ public class TFCReplaceFeature implements ReplaceFeature {
 
     @Override
     public void postProcessBlock(BlockPos pos, BlockState originalState, Block newBlock, BlockState newState, PostProcessHelper postProcessHelper) {
+        newState = postProcessFluid(pos, originalState, newState, postProcessHelper);
         postProcessTallPlants(pos, originalState.getBlock(), newBlock, newState, postProcessHelper);
 
         postProcessDecayingBlock(pos, newBlock, postProcessHelper);
         postProcessShelves(pos, newState, postProcessHelper);
+    }
+
+    private static BlockState postProcessFluid(BlockPos pos, BlockState originalState, BlockState newState, PostProcessHelper helper) {
+        if (!(newState.getBlock() instanceof IFluidLoggable fluidLoggable)) {
+            return newState;
+        }
+
+        Fluid fluid = originalState.getFluidState().getType();
+        if (fluid == Fluids.EMPTY) {
+            return newState;
+        }
+
+        if (!helper.level.getBlockState(pos).is(newState.getBlock())) {
+            return newState;
+        }
+
+        FluidProperty fluidProperty = fluidLoggable.getFluidProperty();
+        if (!fluidProperty.canContain(fluid)) {
+            fluid = TFCFluids.SALT_WATER.getSource();
+            if (!fluidProperty.canContain(fluid)) {
+                return newState;
+            }
+        }
+
+        newState = newState.setValue(fluidProperty, fluidProperty.keyFor(fluid));
+        helper.level.setBlock(pos, newState, Block.UPDATE_NONE);
+        return newState;
     }
 
     private void postProcessTallPlants(BlockPos pos, Block originalBlock, Block newBlock, BlockState newState, PostProcessHelper helper) {
