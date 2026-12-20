@@ -15,6 +15,7 @@ import net.dries007.tfc.common.blocks.crop.CropBlock;
 import net.dries007.tfc.common.blocks.crop.DoubleCropBlock;
 import net.dries007.tfc.common.blocks.crop.WildCropBlock;
 import net.dries007.tfc.common.blocks.plant.ITallPlant;
+import net.dries007.tfc.common.blocks.plant.PlantBlock;
 import net.dries007.tfc.common.blocks.rock.Ore;
 import net.dries007.tfc.common.blocks.rock.Rock;
 import net.dries007.tfc.common.blocks.soil.SandBlockType;
@@ -526,6 +527,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
     @Override
     public void postProcessBlock(BlockPos pos, BlockState originalState, Block newBlock, BlockState newState, PostProcessHelper postProcessHelper) {
         newState = postProcessFluid(pos, originalState, newState, postProcessHelper);
+        newState = postProcessPlantStage(pos, newState, postProcessHelper);
         postProcessTallPlants(pos, originalState.getBlock(), newBlock, newState, postProcessHelper);
 
         postProcessDecayingBlock(pos, newBlock, postProcessHelper);
@@ -559,6 +561,19 @@ public class TFCReplaceFeature implements ReplaceFeature {
         return newState;
     }
 
+    private static BlockState postProcessPlantStage(BlockPos pos, BlockState newState, PostProcessHelper helper) {
+        if (!(newState.getBlock() instanceof PlantBlock plant)) {
+            return newState;
+        }
+
+        BlockState stagedState = plant.updateStateWithCurrentMonth(newState);
+        if (stagedState != newState && helper.level.getBlockState(pos).is(plant)) {
+            helper.updateBlock(pos, stagedState);
+        }
+
+        return stagedState;
+    }
+
     private void postProcessTallPlants(BlockPos pos, Block originalBlock, Block newBlock, BlockState newState, PostProcessHelper helper) {
         var tallPlantProperty = TFCBlockStateProperties.TALL_PLANT_PART;
         var isTallPlant = newState.hasProperty(tallPlantProperty);
@@ -575,11 +590,21 @@ public class TFCReplaceFeature implements ReplaceFeature {
 
         BlockPos upperPos = bottomPos.above();
         boolean canPlaceUpper = upperPos.getY() <= topPos.getY() || helper.level.isEmptyBlock(upperPos);
+        if (isTallPlant && !canPlaceUpper) {
+            helper.replaceOtherBlock(bottomPos, Blocks.AIR.defaultBlockState());
+            return;
+        }
 
         BlockState baseState = helper.copyProperties(newBlock.defaultBlockState(), newState);
         if (canPlaceUpper && newBlock instanceof DoubleCropBlock crop) {
             var ageProperty = crop.getAgeProperty();
             baseState = baseState.setValue(ageProperty, Collections.max(ageProperty.getPossibleValues()));
+        }
+
+        var tallGrassAgeProperty = TFCBlockStateProperties.AGE_3;
+        boolean isTallOriginal = topPos.getY() > bottomPos.getY();
+        if (isTallPlant && isTallOriginal && baseState.hasProperty(tallGrassAgeProperty)) {
+            baseState = baseState.setValue(tallGrassAgeProperty, 3);
         }
 
         BlockState lowerState = isTallPlant
