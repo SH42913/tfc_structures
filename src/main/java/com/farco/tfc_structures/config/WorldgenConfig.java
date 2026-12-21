@@ -170,7 +170,10 @@ public final class WorldgenConfig {
             for (ResourceLocation structureId : structures) {
                 Structure structure = structureRegistry.get(structureId);
                 if (structure != null) {
-                    biomesMap.put(structure, biomes);
+                    HolderSet<Biome> previous = biomesMap.put(structure, biomes);
+                    if (previous != null && previous != biomes) {
+                        TFCStructuresMod.LOGGER.warn("Structure {} is listed in several biomeTags, {} will be used", structureId, biomeTag.id());
+                    }
                 }
             }
         }
