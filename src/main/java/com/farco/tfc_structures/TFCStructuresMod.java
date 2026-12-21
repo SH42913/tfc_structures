@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -72,6 +74,8 @@ public class TFCStructuresMod {
         CommonConfig.register(modLoadingContext);
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerAboutToStart);
+        MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListener);
+        MinecraftForge.EVENT_BUS.addListener(this::onTagsUpdated);
     }
 
     public static LoadedConfigs getConfigs() {
@@ -116,7 +120,7 @@ public class TFCStructuresMod {
         if (server != null) {
             prepareForServer(loaded, server.registryAccess());
             datapackGenerator.refreshDatapack(worldgenConfig);
-            LOGGER.info("{} datapack regenerated: biome tags and block tags apply after /reload or restart, datapacksFolder applies after restart", MODID);
+            LOGGER.info("{} datapack regenerated, datapacksFolder applies after restart", MODID);
         }
 
         LOGGER.info("{} configs loaded", MODID);
@@ -143,6 +147,31 @@ public class TFCStructuresMod {
 
         if (event instanceof ModConfigEvent.Loading || event instanceof ModConfigEvent.Reloading) {
             getConfigs(true);
+        }
+
+        if (event instanceof ModConfigEvent.Reloading && ServerLifecycleHooks.getCurrentServer() != null) {
+            LOGGER.info("{} common config reloaded: use /reload to apply biome tags and block tags", MODID);
+        }
+    }
+
+    private void onAddReloadListener(AddReloadListenerEvent event) {
+        if (ServerLifecycleHooks.getCurrentServer() == null) {
+            return;
+        }
+
+        LOGGER.info("{} reloading configs on datapacks reload", MODID);
+        getConfigs(true);
+    }
+
+    private void onTagsUpdated(TagsUpdatedEvent event) {
+        if (ServerLifecycleHooks.getCurrentServer() == null) {
+            return;
+        } else if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            return;
+        }
+
+        synchronized (TFCStructuresMod.class) {
+            getConfigs().worldgen().rebuildStructureToBiomesMap(event.getRegistryAccess());
         }
     }
 

@@ -64,6 +64,17 @@ Default presets are created only when the `config/tfc_structures/presets` folder
 improved in new mod versions, so after updating the mod it's recommended to delete (or back up) the `presets` folder to
 get the latest defaults, and then re-apply your own changes.
 
+### Reloading configs without restart
+
+Use the `/reload` command to apply changes in `worldgen_config.json`, `structures_config.json`, and presets: the mod
+reloads them, regenerates the `tfc_structures_main` datapack, and applies new biome tags in the same reload. Changes in
+`common-config.toml` are reloaded automatically when the file is saved, but run `/reload` afterwards to apply the
+special block tags. Notes:
+
+- changes affect only newly generated chunks;
+- `datapacksFolder` applies only after a restart;
+- a biome tag with a namespace that was not used in `biomeTags` before is applied only after a second `/reload`.
+
 If you are annoyed by a lot of structures in one place,
 you may also be interested in installing
 [Sparse Structures](https://www.curseforge.com/minecraft/mc-mods/sparse-structures).
@@ -111,9 +122,9 @@ automatically when the server is about to start.
 
 **After editing**
 
-Restart the server (or create a new world) so the generated datapack in `_tfc_structures_datapacks/tfc_structures_main`
-is rebuilt with your `biomeTags` changes. Block replacement settings from `structures_config.json` are picked up on the
-next structure spawn.
+Run `/reload` (or restart the server) so the configs are reloaded and the generated datapack in
+`_tfc_structures_datapacks/tfc_structures_main` is rebuilt with your changes. See
+[Reloading configs without restart](#reloading-configs-without-restart) for details.
 
 **Tip:** enable `biomesTagsStructuresToLogs` in `common-config.toml` to print every structure ID to the log — useful
 when you are unsure of the exact resource location.
