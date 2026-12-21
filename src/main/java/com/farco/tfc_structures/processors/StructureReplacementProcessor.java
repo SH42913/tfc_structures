@@ -151,7 +151,9 @@ public class StructureReplacementProcessor {
 
         CompoundTag originalTag = originalEntity.saveWithFullMetadata();
         overrideLootTableInTag(originalTag, lootDataManager);
-        initNonLootTableChest(originalTag, lootDataManager, random);
+        if (newEntity instanceof RandomizableContainerBlockEntity) {
+            initNonLootTableChest(originalTag, lootDataManager, random);
+        }
         newEntity.load(originalTag);
         newEntity.setChanged();
 
