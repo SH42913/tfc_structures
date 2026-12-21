@@ -171,7 +171,10 @@ public class StructureReplacementProcessor {
                 : null;
 
         if (newLootTable == null && CommonConfig.getFallbackToTfcStructuresLoot()) {
-            newLootTable = originalLootTable.replaceFirst("minecraft", TFCStructuresMod.MODID);
+            ResourceLocation originalLocation = ResourceLocation.tryParse(originalLootTable);
+            if (originalLocation != null && originalLocation.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)) {
+                newLootTable = ResourceLocation.fromNamespaceAndPath(TFCStructuresMod.MODID, originalLocation.getPath()).toString();
+            }
         }
 
         if (newLootTable != null) {
