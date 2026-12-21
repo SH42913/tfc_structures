@@ -49,7 +49,7 @@ public final class PresetContainer {
                 }
 
                 var lastDotIndex = fileNameWithExt.lastIndexOf('.');
-                var fileName = fileNameWithExt.substring(0, lastDotIndex);
+                var fileName = lastDotIndex > 0 ? fileNameWithExt.substring(0, lastDotIndex) : fileNameWithExt;
                 loadedPresets.put(fileName, preset);
             }
         } catch (IOException e) {
