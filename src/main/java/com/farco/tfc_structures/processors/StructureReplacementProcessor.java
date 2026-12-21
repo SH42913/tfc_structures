@@ -142,7 +142,7 @@ public class StructureReplacementProcessor {
         }
 
         if (newEntity == null) {
-            TFCStructuresMod.LOGGER.error("Replacement block {} can't fully replace {} due first one is not EntityBlock", newState.getBlock(), originalState.getBlock());
+            TFCStructuresMod.LOGGER.warn("{} at {} replaced with {} without block entity, its data is dropped", originalState.getBlock(), pos, newState.getBlock());
             return;
         }
 
