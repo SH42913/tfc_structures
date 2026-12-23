@@ -581,16 +581,37 @@ public class TFCReplaceFeature implements ReplaceFeature {
         }
 
         FluidProperty fluidProperty = fluidLoggable.getFluidProperty();
-        if (!fluidProperty.canContain(fluid)) {
-            fluid = TFCFluids.SALT_WATER.getSource();
-            if (!fluidProperty.canContain(fluid)) {
-                return newState;
-            }
+        fluid = resolveFluid(fluidProperty, fluid);
+        if (fluid == Fluids.EMPTY) {
+            return newState;
         }
 
         newState = newState.setValue(fluidProperty, fluidProperty.keyFor(fluid));
         helper.updateBlock(pos, newState);
         return newState;
+    }
+
+    private static Fluid resolveFluid(FluidProperty fluidProperty, Fluid fluid) {
+        if (fluidProperty.canContain(fluid)) {
+            return fluid;
+        }
+
+        Fluid saltWater = TFCFluids.SALT_WATER.getSource();
+        if (fluid.isSame(Fluids.WATER) && fluidProperty.canContain(saltWater)) {
+            return saltWater;
+        }
+
+        return Fluids.EMPTY;
+    }
+
+    private static BlockState withFluidAt(BlockState state, BlockPos pos, PostProcessHelper helper) {
+        if (!(state.getBlock() instanceof IFluidLoggable fluidLoggable)) {
+            return state;
+        }
+
+        FluidProperty fluidProperty = fluidLoggable.getFluidProperty();
+        Fluid fluid = resolveFluid(fluidProperty, helper.level.getBlockState(pos).getFluidState().getType());
+        return state.setValue(fluidProperty, fluidProperty.keyFor(fluid));
     }
 
     private static BlockState postProcessPlantStage(BlockPos pos, BlockState newState, PostProcessHelper helper) {
@@ -642,13 +663,13 @@ public class TFCReplaceFeature implements ReplaceFeature {
         BlockState lowerState = isTallPlant
                 ? baseState.setValue(tallPlantProperty, ITallPlant.Part.LOWER)
                 : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.BOTTOM);
-        helper.replaceOtherBlock(bottomPos, lowerState);
+        helper.replaceOtherBlock(bottomPos, withFluidAt(lowerState, bottomPos, helper));
 
         if (canPlaceUpper) {
             BlockState upperState = isTallPlant
                     ? baseState.setValue(tallPlantProperty, ITallPlant.Part.UPPER)
                     : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.TOP);
-            helper.replaceOtherBlock(upperPos, upperState);
+            helper.replaceOtherBlock(upperPos, withFluidAt(upperState, upperPos, helper));
         }
 
         for (BlockPos extraPos = upperPos.above(); extraPos.getY() <= topPos.getY(); extraPos = extraPos.above()) {
