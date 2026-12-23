@@ -154,12 +154,19 @@ public class TFCStructuresMod {
             return;
         }
 
-        if (event instanceof ModConfigEvent.Loading || event instanceof ModConfigEvent.Reloading) {
+        if (event instanceof ModConfigEvent.Loading) {
             getConfigs(true);
-        }
+        } else if (event instanceof ModConfigEvent.Reloading) {
+            try {
+                getConfigs(true);
+            } catch (RuntimeException e) {
+                LOGGER.error("{} failed to reload configs, previous configs are kept", MODID, e);
+                return;
+            }
 
-        if (event instanceof ModConfigEvent.Reloading && ServerLifecycleHooks.getCurrentServer() != null) {
-            LOGGER.info("{} common config reloaded: use /reload to apply biome tags and block tags", MODID);
+            if (ServerLifecycleHooks.getCurrentServer() != null) {
+                LOGGER.info("{} common config reloaded: use /reload to apply biome tags and block tags", MODID);
+            }
         }
     }
 

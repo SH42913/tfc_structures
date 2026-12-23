@@ -57,7 +57,8 @@ Every preset has 3 properties:
   one block.
 - _tfcWorldReplacements_ - block-to-type map for block replacement with TFC blocks from surroundings (like stone, wood,
   soil, sand, or ores). Mud bricks (incl. stairs, slabs, and walls) with the `SOIL` type use the TFC soil variant from
-  surroundings.
+  surroundings. Valid types: `STONE`, `BRICK`, `WOOD`, `SOIL`, `SAND`, `ORE`, `SKIP` (case-sensitive). An unknown or
+  empty type is a preset loading error (earlier versions skipped empty types with a warning).
 
 By default, there are two presets: `no-replace` (empty preset) and `overworld-common`, but you can create additional
 presets
@@ -78,8 +79,13 @@ reloads them, regenerates the `tfc_structures_main` datapack, and applies new bi
 special block tags. Notes:
 
 - changes affect only newly generated chunks;
-- `datapacksFolder` applies only after a restart;
-- a biome tag with a namespace that was not used in `biomeTags` before is applied only after a second `/reload`.
+- `datapacksFolder` applies only after a restart (or re-entering the world in singleplayer);
+- a biome tag with a namespace that was not used in `biomeTags` before is applied only after a second `/reload`;
+- Minecraft decides which structure sets can generate in a world once, when the world is loaded: a structure that had
+  no suitable biomes at that moment (e.g. it was in `disabledStructures`) won't start generating after `/reload` until a
+  restart, and stronghold positions are not recalculated;
+- if a config file is broken, `/reload` fails with an error and the previous settings are kept (when
+  `common-config.toml` is saved, the error is printed to the log).
 
 If you are annoyed by a lot of structures in one place,
 you may also be interested in installing
