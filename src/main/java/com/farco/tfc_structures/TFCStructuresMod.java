@@ -27,9 +27,11 @@ import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
+import java.util.Map;
 
 @Mod(TFCStructuresMod.MODID)
 public class TFCStructuresMod {
@@ -49,9 +51,14 @@ public class TFCStructuresMod {
     private static final Path CONFIG_FOLDER_PATH;
     private static final JsonConfigProvider CONFIG_PROVIDER;
 
-    public final static PresetContainer presetContainer;
+    private static final PresetContainer PRESET_CONTAINER;
 
-    public record LoadedConfigs(StructureConfig structure, WorldgenConfig worldgen) {
+    public record LoadedConfigs(StructureConfig structure,
+                                WorldgenConfig worldgen,
+                                Map<String, ReplacementPreset> presets) {
+        public @Nullable ReplacementPreset getPreset(String name) {
+            return presets.get(name);
+        }
     }
 
     private static volatile LoadedConfigs configs;
@@ -61,7 +68,7 @@ public class TFCStructuresMod {
         LOGGER = LogUtils.getLogger();
         CONFIG_FOLDER_PATH = FMLPaths.CONFIGDIR.get().resolve(TFCStructuresMod.MODID);
         CONFIG_PROVIDER = new JsonConfigProvider(CONFIG_FOLDER_PATH);
-        presetContainer = new PresetContainer(CONFIG_FOLDER_PATH);
+        PRESET_CONTAINER = new PresetContainer(CONFIG_FOLDER_PATH);
 
         TFC_IS_LOADED = ClassLoadChecker.TFC_IS_LOADED;
     }
@@ -103,11 +110,10 @@ public class TFCStructuresMod {
 
         CommonConfig.refreshAllowedDimensions();
 
-        // Presets go first, so new StructureConfig never refers to a preset that is not loaded yet
-        presetContainer.loadPresets();
+        Map<String, ReplacementPreset> presets = PRESET_CONTAINER.loadPresets();
         StructureConfig structureConfig = CONFIG_PROVIDER.load(StructureConfig.CONFIG_NAME, StructureConfig.CODEC, StructureConfig::getDefaultConfig);
         WorldgenConfig worldgenConfig = CONFIG_PROVIDER.load(WorldgenConfig.CONFIG_NAME, WorldgenConfig.CODEC, WorldgenConfig::getDefaultConfig);
-        LoadedConfigs loaded = new LoadedConfigs(structureConfig, worldgenConfig);
+        LoadedConfigs loaded = new LoadedConfigs(structureConfig, worldgenConfig, presets);
 
         // Configs are reloaded while server is running, so prepare them before publishing
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();

@@ -1,6 +1,5 @@
 package com.farco.tfc_structures.config;
 
-import com.farco.tfc_structures.TFCStructuresMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,15 +20,13 @@ public final class PresetContainer {
 
     private final Path presetsFolderPath;
     private final JsonConfigProvider configProvider;
-    // Replaced as a whole on reload, so worldgen threads never see a map being modified
-    private volatile Map<String, ReplacementPreset> presets = Map.of();
 
     public PresetContainer(Path configFolderPath) {
         presetsFolderPath = configFolderPath.resolve(FOLDER_NAME);
         configProvider = new JsonConfigProvider(presetsFolderPath);
     }
 
-    public void loadPresets() {
+    public Map<String, ReplacementPreset> loadPresets() {
         if (!Files.exists(presetsFolderPath)) {
             createDefaultPresets();
         }
@@ -43,11 +40,6 @@ public final class PresetContainer {
 
                 var fileNameWithExt = path.getFileName().toString();
                 ReplacementPreset preset = configProvider.load(fileNameWithExt, ReplacementPreset.CODEC, () -> null);
-                if (preset == null) {
-                    TFCStructuresMod.LOGGER.error("Can't load preset {}", fileNameWithExt);
-                    continue;
-                }
-
                 var lastDotIndex = fileNameWithExt.lastIndexOf('.');
                 var fileName = lastDotIndex > 0 ? fileNameWithExt.substring(0, lastDotIndex) : fileNameWithExt;
                 loadedPresets.put(fileName, preset);
@@ -56,11 +48,7 @@ public final class PresetContainer {
             throw new RuntimeException(e);
         }
 
-        presets = loadedPresets;
-    }
-
-    public ReplacementPreset getPresetByName(String name) {
-        return presets.get(name);
+        return Map.copyOf(loadedPresets);
     }
 
     private void createDefaultPresets() {
