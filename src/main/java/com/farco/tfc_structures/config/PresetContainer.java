@@ -1,5 +1,6 @@
 package com.farco.tfc_structures.config;
 
+import com.farco.tfc_structures.TFCStructuresMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -17,6 +18,7 @@ public final class PresetContainer {
     public static final String NO_REPLACE_PRESET_NAME = "no-replace";
     public static final String DEFAULT_OVERWORLD_PRESET_NAME = "overworld-common";
     private static final String FOLDER_NAME = "presets";
+    private static final String PRESET_EXTENSION = ".json";
 
     private final Path presetsFolderPath;
     private final JsonConfigProvider configProvider;
@@ -39,9 +41,13 @@ public final class PresetContainer {
                 }
 
                 var fileNameWithExt = path.getFileName().toString();
+                if (!fileNameWithExt.toLowerCase(Locale.ROOT).endsWith(PRESET_EXTENSION)) {
+                    TFCStructuresMod.LOGGER.info("Skipping {} in presets folder: preset files must have {} extension", fileNameWithExt, PRESET_EXTENSION);
+                    continue;
+                }
+
                 ReplacementPreset preset = configProvider.load(fileNameWithExt, ReplacementPreset.CODEC, () -> null);
-                var lastDotIndex = fileNameWithExt.lastIndexOf('.');
-                var fileName = lastDotIndex > 0 ? fileNameWithExt.substring(0, lastDotIndex) : fileNameWithExt;
+                var fileName = fileNameWithExt.substring(0, fileNameWithExt.length() - PRESET_EXTENSION.length());
                 loadedPresets.put(fileName, preset);
             }
         } catch (IOException e) {
@@ -56,10 +62,10 @@ public final class PresetContainer {
             Files.createDirectories(presetsFolderPath);
 
             var emptyPreset = new ReplacementPreset(Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-            configProvider.save(NO_REPLACE_PRESET_NAME + ".json", emptyPreset, ReplacementPreset.CODEC);
+            configProvider.save(NO_REPLACE_PRESET_NAME + PRESET_EXTENSION, emptyPreset, ReplacementPreset.CODEC);
 
             var defaultOverworldPreset = getDefaultOverworldPreset();
-            configProvider.save(DEFAULT_OVERWORLD_PRESET_NAME + ".json", defaultOverworldPreset, ReplacementPreset.CODEC);
+            configProvider.save(DEFAULT_OVERWORLD_PRESET_NAME + PRESET_EXTENSION, defaultOverworldPreset, ReplacementPreset.CODEC);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

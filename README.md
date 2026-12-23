@@ -62,7 +62,9 @@ Every preset has 3 properties:
 
 By default, there are two presets: `no-replace` (empty preset) and `overworld-common`, but you can create additional
 presets
-yourself (don't forget to assign a preset to a structure in `structures_config.json`).
+yourself (don't forget to assign a preset to a structure in `structures_config.json`).\
+Only `.json` files are loaded as presets, the preset name is the file name without the extension. Other files in the
+`presets` folder (e.g. backups) are skipped.
 
 Default presets are created only when the `config/tfc_structures/presets` folder doesn't exist. Default presets may be
 improved in new mod versions, so after updating the mod it's recommended to delete (or back up) the `presets` folder to
