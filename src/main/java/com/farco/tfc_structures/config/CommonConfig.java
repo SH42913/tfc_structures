@@ -35,6 +35,11 @@ public class CommonConfig {
             .comment("(eg, it will use tfc_structures:chests/desert_pyramid instead of minecraft:chests/desert_pyramid)")
             .define("fallbackToTfcStructuresLoot", true);
 
+    private static final ForgeConfigSpec.BooleanValue OVERRIDE_LOOT_TABLES_FOR_ALL_BLOCKS = BUILDER
+            .comment("Should lootTablesOverrideMap and fallbackToTfcStructuresLoot be applied to all structure containers")
+            .comment("If false, loot tables will be overridden only for containers that were replaced by preset")
+            .define("overrideLootTablesForAllBlocks", true);
+
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> ALLOWED_DIMENSIONS = BUILDER
             .comment("Dimensions where structure blocks will be replaced")
             .comment("Empty list disables block replacements in all dimensions")
@@ -115,6 +120,10 @@ public class CommonConfig {
 
     public static boolean getFallbackToTfcStructuresLoot() {
         return getValueOrDefault(FALLBACK_TO_TFC_STRUCTURES_LOOT);
+    }
+
+    public static boolean getOverrideLootTablesForAllBlocks() {
+        return getValueOrDefault(OVERRIDE_LOOT_TABLES_FOR_ALL_BLOCKS);
     }
 
     public static List<? extends String> getMossyBlocks() {

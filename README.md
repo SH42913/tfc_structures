@@ -33,6 +33,8 @@ Dynamic TFC Structures has 3 main configuration files:
   _biomesTagsStructuresToLogs_ - debug toggle to output biomes, biome tags, and structures to logs\
   _fallbackToTfcStructuresLoot_ - toggle to enable tfc_structures loot tables in case there's no lootTablesOverrideMap
   in structure\
+  _overrideLootTablesForAllBlocks_ - toggle to apply lootTablesOverrideMap and fallbackToTfcStructuresLoot to all
+  structure containers, not only to replaced ones\
   _mossyBlocks_/_strippedLogs_/_strippedWood_/_crackedBricks_ - special tags for replacements. All of them will be
   added to special block tags.
 * **worldgen\_config.json**\
