@@ -21,19 +21,16 @@ public final class PostProcessHelper {
         return BlockStateHelper.copyProperties(copyTo, copyFrom);
     }
 
-    /**
-     * Updates the state of the block that is currently being replaced.
-     */
     public void updateBlock(BlockPos pos, BlockState state) {
         level.setBlock(pos, state, Block.UPDATE_NONE);
     }
 
-    /**
-     * Replaces another block (e.g. second part of a double block) and marks it as already replaced,
-     * so it will be skipped by further replacement processing.
-     */
     public void replaceOtherBlock(BlockPos pos, BlockState state) {
         level.setBlock(pos, state, Block.UPDATE_NONE);
         blocksToSkip.add(pos);
+    }
+
+    public void setEmptyState(BlockPos pos, BlockState removedState) {
+        replaceOtherBlock(pos, removedState.getFluidState().createLegacyBlock());
     }
 }

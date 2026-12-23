@@ -623,7 +623,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
         BlockPos upperPos = bottomPos.above();
         boolean canPlaceUpper = upperPos.getY() <= topPos.getY() || helper.level.isEmptyBlock(upperPos);
         if (isTallPlant && !canPlaceUpper) {
-            helper.replaceOtherBlock(bottomPos, Blocks.AIR.defaultBlockState());
+            helper.setEmptyState(bottomPos, helper.level.getBlockState(bottomPos));
             return;
         }
 
@@ -652,7 +652,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
         }
 
         for (BlockPos extraPos = upperPos.above(); extraPos.getY() <= topPos.getY(); extraPos = extraPos.above()) {
-            helper.replaceOtherBlock(extraPos, Blocks.AIR.defaultBlockState());
+            helper.setEmptyState(extraPos, helper.level.getBlockState(extraPos));
         }
     }
 

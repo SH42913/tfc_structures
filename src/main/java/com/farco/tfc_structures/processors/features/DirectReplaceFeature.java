@@ -9,7 +9,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -97,7 +96,7 @@ public class DirectReplaceFeature implements ReplaceFeature {
         var doubleBlockHalfProperty = BlockStateProperties.DOUBLE_BLOCK_HALF;
         if (originalState.hasProperty(doubleBlockHalfProperty) && !newState.hasProperty(doubleBlockHalfProperty)) {
             if (originalState.getValue(doubleBlockHalfProperty) == DoubleBlockHalf.UPPER) {
-                helper.updateBlock(pos, Blocks.AIR.defaultBlockState());
+                helper.setEmptyState(pos, originalState);
             }
         } else if (newState.hasProperty(doubleBlockHalfProperty)) {
             boolean isLower = newState.getValue(doubleBlockHalfProperty) == DoubleBlockHalf.LOWER;
@@ -110,7 +109,7 @@ public class DirectReplaceFeature implements ReplaceFeature {
                         .setValue(doubleBlockHalfProperty, half);
                 helper.replaceOtherBlock(secondPartPos, secondPartState);
             } else {
-                helper.updateBlock(pos, Blocks.AIR.defaultBlockState());
+                helper.setEmptyState(pos, originalState);
             }
         }
     }

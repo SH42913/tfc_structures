@@ -36,7 +36,7 @@ public final class WorldgenConfig {
     public List<ResourceLocation> disabledStructures;
     public List<ResourceLocation> defaultWorldgenStructures;
 
-    private Map<Structure, HolderSet<Biome>> structureToBiomesMap = new HashMap<>();
+    private volatile Map<Structure, HolderSet<Biome>> structureToBiomesMap = Map.of();
 
     public WorldgenConfig(List<BiomeTag> biomeTags, List<ResourceLocation> disabledStructures, List<ResourceLocation> defaultWorldgenStructures) {
         this.biomeTags = biomeTags;
