@@ -44,6 +44,10 @@ public final class DatapackGenerator {
         this.datapackFolderPath = this.datapacksFolderPath.resolve(DATA_PACK_FOLDER_NAME);
     }
 
+    public Path getDatapacksFolderPath() {
+        return datapacksFolderPath;
+    }
+
     public void refreshDatapack(WorldgenConfig worldgenConfig) {
         try {
             initDatapackIfNeeded();

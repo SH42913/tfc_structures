@@ -51,12 +51,11 @@ public class TFCStructuresMod {
 
     public final static PresetContainer presetContainer;
 
-    public record LoadedConfigs(DatapackGenerator datapackGenerator,
-                                StructureConfig structure,
-                                WorldgenConfig worldgen) {
+    public record LoadedConfigs(StructureConfig structure, WorldgenConfig worldgen) {
     }
 
     private static volatile LoadedConfigs configs;
+    private static volatile DatapackGenerator datapackGenerator;
 
     static {
         LOGGER = LogUtils.getLogger();
@@ -104,23 +103,27 @@ public class TFCStructuresMod {
 
         CommonConfig.refreshAllowedDimensions();
 
-        String datapacksFolderName = CommonConfig.getDatapacksFolder();
-        Path datapacksFolderPath = FMLPaths.GAMEDIR.get().resolve(datapacksFolderName);
-        DatapackGenerator datapackGenerator = new DatapackGenerator(datapacksFolderPath);
-        LOGGER.info("{} will use \"{}\" as datapacks folder", MODID, datapacksFolderName);
-
         // Presets go first, so new StructureConfig never refers to a preset that is not loaded yet
         presetContainer.loadPresets();
         StructureConfig structureConfig = CONFIG_PROVIDER.load(StructureConfig.CONFIG_NAME, StructureConfig.CODEC, StructureConfig::getDefaultConfig);
         WorldgenConfig worldgenConfig = CONFIG_PROVIDER.load(WorldgenConfig.CONFIG_NAME, WorldgenConfig.CODEC, WorldgenConfig::getDefaultConfig);
-        LoadedConfigs loaded = new LoadedConfigs(datapackGenerator, structureConfig, worldgenConfig);
+        LoadedConfigs loaded = new LoadedConfigs(structureConfig, worldgenConfig);
 
         // Configs are reloaded while server is running, so prepare them before publishing
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             prepareForServer(loaded, server.registryAccess());
-            datapackGenerator.refreshDatapack(worldgenConfig);
-            LOGGER.info("{} datapack regenerated, datapacksFolder applies after restart", MODID);
+
+            DatapackGenerator generator = datapackGenerator;
+            if (generator != null) {
+                if (!generator.getDatapacksFolderPath().equals(getDatapacksFolderPath())) {
+                    LOGGER.warn("{} datapacksFolder was changed, it applies after restart; \"{}\" is used until then",
+                            MODID, generator.getDatapacksFolderPath());
+                }
+
+                generator.refreshDatapack(worldgenConfig);
+                LOGGER.info("{} datapack regenerated", MODID);
+            }
         }
 
         LOGGER.info("{} configs loaded", MODID);
@@ -180,17 +183,24 @@ public class TFCStructuresMod {
             return;
         }
 
-        LoadedConfigs loaded = getConfigs();
-
         if (TFC_IS_LOADED) {
             event.addRepositorySource(TFCOnlyDatapack.getSource());
             LOGGER.info("Added TFC only datapack for {}", MODID);
         }
 
-        DatapackGenerator generator = loaded.datapackGenerator();
-        generator.refreshDatapack(loaded.worldgen());
+        DatapackGenerator generator = new DatapackGenerator(getDatapacksFolderPath());
+        LOGGER.info("{} will use \"{}\" as datapacks folder", MODID, generator.getDatapacksFolderPath());
+        synchronized (TFCStructuresMod.class) {
+            datapackGenerator = generator;
+            generator.refreshDatapack(getConfigs().worldgen());
+        }
+
         event.addRepositorySource(generator.getDatapackSource());
         LOGGER.info("Added generated datapack for {}", MODID);
+    }
+
+    private static Path getDatapacksFolderPath() {
+        return FMLPaths.GAMEDIR.get().resolve(CommonConfig.getDatapacksFolder());
     }
 
     private void onServerAboutToStart(ServerAboutToStartEvent event) {
