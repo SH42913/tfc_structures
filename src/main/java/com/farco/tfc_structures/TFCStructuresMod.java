@@ -108,14 +108,12 @@ public class TFCStructuresMod {
             LOGGER.warn("{} common config is not loaded yet, default values will be used", MODID);
         }
 
-        CommonConfig.refreshAllowedDimensions();
-
         Map<String, ReplacementPreset> presets = PRESET_CONTAINER.loadPresets();
         StructureConfig structureConfig = CONFIG_PROVIDER.load(StructureConfig.CONFIG_NAME, StructureConfig.CODEC, StructureConfig::getDefaultConfig);
         WorldgenConfig worldgenConfig = CONFIG_PROVIDER.load(WorldgenConfig.CONFIG_NAME, WorldgenConfig.CODEC, WorldgenConfig::getDefaultConfig);
         LoadedConfigs loaded = new LoadedConfigs(structureConfig, worldgenConfig, presets);
+        CommonConfig.refreshAllowedDimensions();
 
-        // Configs are reloaded while server is running, so prepare them before publishing
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             prepareForServer(loaded, server.registryAccess());
@@ -123,8 +121,7 @@ public class TFCStructuresMod {
             DatapackGenerator generator = datapackGenerator;
             if (generator != null) {
                 if (!generator.getDatapacksFolderPath().equals(getDatapacksFolderPath())) {
-                    LOGGER.warn("{} datapacksFolder was changed, it applies after restart; \"{}\" is used until then",
-                            MODID, generator.getDatapacksFolderPath());
+                    LOGGER.warn("{} datapacksFolder was changed, it applies after restart (or re-entering the world in singleplayer); \"{}\" is used until then", MODID, generator.getDatapacksFolderPath());
                 }
 
                 generator.refreshDatapack(worldgenConfig);
