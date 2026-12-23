@@ -141,6 +141,9 @@ public class TFCReplaceFeature implements ReplaceFeature {
                 new Pair<>(Blocks.ROOTED_DIRT, SoilBlockType.ROOTED_DIRT),
                 new Pair<>(Blocks.MUD, SoilBlockType.MUD),
                 new Pair<>(Blocks.MUD_BRICKS, SoilBlockType.MUD_BRICKS),
+                new Pair<>(Blocks.MUD_BRICK_STAIRS, SoilBlockType.MUD_BRICKS),
+                new Pair<>(Blocks.MUD_BRICK_SLAB, SoilBlockType.MUD_BRICKS),
+                new Pair<>(Blocks.MUD_BRICK_WALL, SoilBlockType.MUD_BRICKS),
                 new Pair<>(Blocks.MUDDY_MANGROVE_ROOTS, SoilBlockType.MUDDY_ROOTS),
                 new Pair<>(Blocks.PODZOL, SoilBlockType.ROOTED_DIRT),
                 new Pair<>(Blocks.MYCELIUM, SoilBlockType.ROOTED_DIRT)
@@ -324,9 +327,39 @@ public class TFCReplaceFeature implements ReplaceFeature {
             blockType = SoilBlockType.DIRT;
         }
 
+        if (blockType == SoilBlockType.MUD_BRICKS) {
+            return replaceTFCMudBricks(level, pos, original);
+        }
+
         SurfaceState surfaceState = SoilSurfaceState.buildType(blockType);
         SurfaceBuilderContext context = buildSoilContext(level, pos);
         return surfaceState.getState(context).getBlock();
+    }
+
+    private Block replaceTFCMudBricks(WorldGenLevel level, BlockPos pos, BlockState original) {
+        var mudBricks = TFCBlocks.SOIL.get(SoilBlockType.MUD_BRICKS);
+
+        // In dry climate TFC surface gives sand instead of soil, so SANDY_LOAM is used then
+        SurfaceBuilderContext context = buildSoilContext(level, pos);
+        Block surfaceBlock = SoilSurfaceState.buildType(SoilBlockType.MUD_BRICKS).getState(context).getBlock();
+        SoilBlockType.Variant variant = SoilBlockType.Variant.SANDY_LOAM;
+        for (var entry : mudBricks.entrySet()) {
+            if (entry.getValue().get() == surfaceBlock) {
+                variant = entry.getKey();
+                break;
+            }
+        }
+
+        var decorations = TFCBlocks.MUD_BRICK_DECORATIONS.get(variant);
+        if (original.is(BlockTags.STAIRS)) {
+            return decorations.stair().get();
+        } else if (original.is(BlockTags.SLABS)) {
+            return decorations.slab().get();
+        } else if (original.is(BlockTags.WALLS)) {
+            return decorations.wall().get();
+        } else {
+            return mudBricks.get(variant).get();
+        }
     }
 
     private Block replaceTFCSand(WorldGenLevel level, BlockPos pos, BlockState original) {

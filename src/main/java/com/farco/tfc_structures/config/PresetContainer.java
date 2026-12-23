@@ -163,10 +163,6 @@ public final class PresetContainer {
         list.add(new ReplacementPreset.Direct("minecraft:raw_copper_block", "minecraft:copper_block"));
         list.add(new ReplacementPreset.Direct("minecraft:raw_gold_block", "tfc:metal/block/gold"));
         list.add(new ReplacementPreset.Direct("minecraft:packed_mud", "tfc:smooth_mud_bricks"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_bricks", "tfc:mud_bricks/sandy_loam"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_brick_stairs", "tfc:mud_bricks/sandy_loam_stairs"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_brick_slab", "tfc:mud_bricks/sandy_loam_slab"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_brick_wall", "tfc:mud_bricks/sandy_loam_wall"));
         list.add(new ReplacementPreset.Direct("minecraft:sugar_cane", "tfc:wild_crop/sugarcane"));
         list.add(new ReplacementPreset.Direct("minecraft:copper_block", "tfc:metal/block/copper"));
         list.add(new ReplacementPreset.Direct("minecraft:cocoa", "minecraft:air"));
@@ -265,9 +261,8 @@ public final class PresetContainer {
         var oreNames = List.of("ore");
         var woodNames = WoodType.values().map(WoodType::name).toList();
         var woodIgnore = List.of("bamboo");
-        var woodBlocksSet = Set.of(Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.BOOKSHELF, Blocks.CHISELED_BOOKSHELF,
-                Blocks.AZALEA, Blocks.FLOWERING_AZALEA, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
-        var soilBlockSet = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.DIRT, Blocks.FARMLAND, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS);
+        var woodBlocksSet = Set.of(Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.BOOKSHELF, Blocks.CHISELED_BOOKSHELF, Blocks.AZALEA, Blocks.FLOWERING_AZALEA, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
+        var soilBlockSet = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.DIRT, Blocks.FARMLAND, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.MUD_BRICKS, Blocks.MUD_BRICK_STAIRS, Blocks.MUD_BRICK_SLAB, Blocks.MUD_BRICK_WALL);
 
         var list = new ArrayList<ReplacementPreset.TFCWorld>();
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {

@@ -56,7 +56,8 @@ Every preset has 3 properties:
   will use
   one block.
 - _tfcWorldReplacements_ - block-to-type map for block replacement with TFC blocks from surroundings (like stone, wood,
-  soil, sand, or ores)
+  soil, sand, or ores). Mud bricks (incl. stairs, slabs, and walls) with the `SOIL` type use the TFC soil variant from
+  surroundings.
 
 By default, there are two presets: `no-replace` (empty preset) and `overworld-common`, but you can create additional
 presets
@@ -64,7 +65,10 @@ yourself (don't forget to assign a preset to a structure in `structures_config.j
 
 Default presets are created only when the `config/tfc_structures/presets` folder doesn't exist. Default presets may be
 improved in new mod versions, so after updating the mod it's recommended to delete (or back up) the `presets` folder to
-get the latest defaults, and then re-apply your own changes.
+get the latest defaults, and then re-apply your own changes.\
+E.g., since 0.3.4 mud bricks use the TFC soil from surroundings instead of sandy loam. To get that in an existing
+`overworld-common.json`, remove `minecraft:mud_brick*` entries from `directReplacements` and add them to
+`tfcWorldReplacements` with the `SOIL` type.
 
 ### Reloading configs without restart
 
