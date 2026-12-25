@@ -186,7 +186,7 @@ public class StructureReplacementProcessor {
                 ? structureData.lootTablesOverrideMap().get(originalLootTable)
                 : null;
 
-        if (newLootTable == null && CommonConfig.getFallbackToTfcStructuresLoot()) {
+        if (newLootTable == null && TFCStructuresMod.TFC_IS_LOADED && CommonConfig.getFallbackToTfcStructuresLoot()) {
             ResourceLocation originalLocation = ResourceLocation.tryParse(originalLootTable);
             if (originalLocation != null && originalLocation.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)) {
                 newLootTable = ResourceLocation.fromNamespaceAndPath(TFCStructuresMod.MODID, originalLocation.getPath()).toString();

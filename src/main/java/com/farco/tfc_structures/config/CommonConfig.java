@@ -33,6 +33,7 @@ public class CommonConfig {
             .comment("Should Dynamic TFC Structures fallback to mod built-in loot tables or not")
             .comment("It will be happen if mod can't get overridden loot table from lootTablesOverrideMap of Structure")
             .comment("(eg, it will use tfc_structures:chests/desert_pyramid instead of minecraft:chests/desert_pyramid)")
+            .comment("Works only when TerraFirmaCraft is installed")
             .define("fallbackToTfcStructuresLoot", true);
 
     private static final ForgeConfigSpec.BooleanValue OVERRIDE_LOOT_TABLES_FOR_ALL_BLOCKS = BUILDER
