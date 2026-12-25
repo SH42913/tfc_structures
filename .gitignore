@@ -119,3 +119,6 @@ run-data/
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
+
+# Extracted Minecraft/Forge/TFC sources (tools/extract-mc-sources.sh)
+.mc-sources/

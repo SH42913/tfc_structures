@@ -32,7 +32,9 @@ Dynamic TFC Structures has 3 main configuration files:
   _allowedDimensions_ - list of dimensions where structure blocks will be replaced with TFC blocks\
   _biomesTagsStructuresToLogs_ - debug toggle to output biomes, biome tags, and structures to logs\
   _fallbackToTfcStructuresLoot_ - toggle to enable tfc_structures loot tables in case there's no lootTablesOverrideMap
-  in structure\
+  in structure (works only when TerraFirmaCraft is installed)\
+  _overrideLootTablesForAllBlocks_ - toggle to apply lootTablesOverrideMap and fallbackToTfcStructuresLoot to all
+  structure containers, not only to replaced ones\
   _mossyBlocks_/_strippedLogs_/_strippedWood_/_crackedBricks_ - special tags for replacements. All of them will be
   added to special block tags.
 * **worldgen\_config.json**\
@@ -54,11 +56,38 @@ Every preset has 3 properties:
   will use
   one block.
 - _tfcWorldReplacements_ - block-to-type map for block replacement with TFC blocks from surroundings (like stone, wood,
-  soil, sand, or ores)
+  soil, sand, or ores). Mud bricks (incl. stairs, slabs, and walls) with the `SOIL` type use the TFC soil variant from
+  surroundings. Valid types: `STONE`, `BRICK`, `WOOD`, `SOIL`, `SAND`, `ORE`, `SKIP` (case-sensitive). An unknown or
+  empty type is a preset loading error (earlier versions skipped empty types with a warning).
 
 By default, there are two presets: `no-replace` (empty preset) and `overworld-common`, but you can create additional
 presets
-yourself (don't forget to assign a preset to a structure in `structures_config.json`).
+yourself (don't forget to assign a preset to a structure in `structures_config.json`).\
+Only `.json` files are loaded as presets, the preset name is the file name without the extension. Other files in the
+`presets` folder (e.g. backups) are skipped.
+
+Default presets are created only when the `config/tfc_structures/presets` folder doesn't exist. Default presets may be
+improved in new mod versions, so after updating the mod it's recommended to delete (or back up) the `presets` folder to
+get the latest defaults, and then re-apply your own changes.\
+E.g., since 0.3.4 mud bricks use the TFC soil from surroundings instead of sandy loam. To get that in an existing
+`overworld-common.json`, remove `minecraft:mud_brick*` entries from `directReplacements` and add them to
+`tfcWorldReplacements` with the `SOIL` type.
+
+### Reloading configs without restart
+
+Use the `/reload` command to apply changes in `worldgen_config.json`, `structures_config.json`, and presets: the mod
+reloads them, regenerates the `tfc_structures_main` datapack, and applies new biome tags in the same reload. Changes in
+`common-config.toml` are reloaded automatically when the file is saved, but run `/reload` afterwards to apply the
+special block tags. Notes:
+
+- changes affect only newly generated chunks;
+- `datapacksFolder` applies only after a restart (or re-entering the world in singleplayer);
+- a biome tag with a namespace that was not used in `biomeTags` before is applied only after a second `/reload`;
+- Minecraft decides which structure sets can generate in a world once, when the world is loaded: a structure that had
+  no suitable biomes at that moment (e.g. it was in `disabledStructures`) won't start generating after `/reload` until a
+  restart, and stronghold positions are not recalculated;
+- if a config file is broken, `/reload` fails with an error and the previous settings are kept (when
+  `common-config.toml` is saved, the error is printed to the log).
 
 If you are annoyed by a lot of structures in one place,
 you may also be interested in installing
@@ -107,9 +136,9 @@ automatically when the server is about to start.
 
 **After editing**
 
-Restart the server (or create a new world) so the generated datapack in `_tfc_structures_datapacks/tfc_structures_main`
-is rebuilt with your `biomeTags` changes. Block replacement settings from `structures_config.json` are picked up on the
-next structure spawn.
+Run `/reload` (or restart the server) so the configs are reloaded and the generated datapack in
+`_tfc_structures_datapacks/tfc_structures_main` is rebuilt with your changes. See
+[Reloading configs without restart](#reloading-configs-without-restart) for details.
 
 **Tip:** enable `biomesTagsStructuresToLogs` in `common-config.toml` to print every structure ID to the log — useful
 when you are unsure of the exact resource location.

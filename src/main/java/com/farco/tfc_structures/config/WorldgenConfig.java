@@ -36,7 +36,7 @@ public final class WorldgenConfig {
     public List<ResourceLocation> disabledStructures;
     public List<ResourceLocation> defaultWorldgenStructures;
 
-    private Map<Structure, HolderSet<Biome>> structureToBiomesMap = new HashMap<>();
+    private volatile Map<Structure, HolderSet<Biome>> structureToBiomesMap = Map.of();
 
     public WorldgenConfig(List<BiomeTag> biomeTags, List<ResourceLocation> disabledStructures, List<ResourceLocation> defaultWorldgenStructures) {
         this.biomeTags = biomeTags;
@@ -170,7 +170,10 @@ public final class WorldgenConfig {
             for (ResourceLocation structureId : structures) {
                 Structure structure = structureRegistry.get(structureId);
                 if (structure != null) {
-                    biomesMap.put(structure, biomes);
+                    HolderSet<Biome> previous = biomesMap.put(structure, biomes);
+                    if (previous != null && previous != biomes) {
+                        TFCStructuresMod.LOGGER.warn("Structure {} is listed in several biomeTags, {} will be used", structureId, biomeTag.id());
+                    }
                 }
             }
         }

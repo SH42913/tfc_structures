@@ -21,8 +21,16 @@ public final class PostProcessHelper {
         return BlockStateHelper.copyProperties(copyTo, copyFrom);
     }
 
-    public void setPostProcessBlock(BlockPos pos, BlockState state) {
+    public void updateBlock(BlockPos pos, BlockState state) {
+        level.setBlock(pos, state, Block.UPDATE_NONE);
+    }
+
+    public void replaceOtherBlock(BlockPos pos, BlockState state) {
         level.setBlock(pos, state, Block.UPDATE_NONE);
         blocksToSkip.add(pos);
+    }
+
+    public void setEmptyState(BlockPos pos, BlockState removedState) {
+        replaceOtherBlock(pos, removedState.getFluidState().createLegacyBlock());
     }
 }

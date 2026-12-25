@@ -49,7 +49,7 @@ public final class StructureConfig implements JsonConfigProvider.HasFieldsToSort
 
     public void refreshUnused(Registry<Structure> structuresRegistry) {
         String defaultPreset = PresetContainer.DEFAULT_OVERWORLD_PRESET_NAME;
-        String defaultEmptyChest = CommonConfig.DEFAULT_EMPTY_CHEST_LOOT_TABLE.get();
+        String defaultEmptyChest = CommonConfig.getDefaultEmptyChestLootTable();
         for (ResourceLocation location : structuresRegistry.keySet()) {
             if (!structures.containsKey(location)) {
                 structures.put(location, new Data(defaultPreset, defaultEmptyChest, Collections.emptyMap()));

@@ -18,23 +18,22 @@ public final class PresetContainer {
     public static final String NO_REPLACE_PRESET_NAME = "no-replace";
     public static final String DEFAULT_OVERWORLD_PRESET_NAME = "overworld-common";
     private static final String FOLDER_NAME = "presets";
+    private static final String PRESET_EXTENSION = ".json";
 
     private final Path presetsFolderPath;
     private final JsonConfigProvider configProvider;
-    private final HashMap<String, ReplacementPreset> presets;
 
     public PresetContainer(Path configFolderPath) {
-        this.presets = new HashMap<>();
-
         presetsFolderPath = configFolderPath.resolve(FOLDER_NAME);
         configProvider = new JsonConfigProvider(presetsFolderPath);
     }
 
-    public void loadPresets() {
+    public Map<String, ReplacementPreset> loadPresets() {
         if (!Files.exists(presetsFolderPath)) {
             createDefaultPresets();
         }
 
+        var loadedPresets = new HashMap<String, ReplacementPreset>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(presetsFolderPath)) {
             for (Path path : stream) {
                 if (!Files.isRegularFile(path)) {
@@ -42,23 +41,20 @@ public final class PresetContainer {
                 }
 
                 var fileNameWithExt = path.getFileName().toString();
-                ReplacementPreset preset = configProvider.load(fileNameWithExt, ReplacementPreset.CODEC, () -> null);
-                if (preset == null) {
-                    TFCStructuresMod.LOGGER.error("Can't load preset {}", fileNameWithExt);
+                if (!fileNameWithExt.toLowerCase(Locale.ROOT).endsWith(PRESET_EXTENSION)) {
+                    TFCStructuresMod.LOGGER.info("Skipping {} in presets folder: preset files must have {} extension", fileNameWithExt, PRESET_EXTENSION);
                     continue;
                 }
 
-                var lastDotIndex = fileNameWithExt.lastIndexOf('.');
-                var fileName = fileNameWithExt.substring(0, lastDotIndex);
-                presets.put(fileName, preset);
+                ReplacementPreset preset = configProvider.load(fileNameWithExt, ReplacementPreset.CODEC, () -> null);
+                var fileName = fileNameWithExt.substring(0, fileNameWithExt.length() - PRESET_EXTENSION.length());
+                loadedPresets.put(fileName, preset);
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-    }
 
-    public ReplacementPreset getPresetByName(String name) {
-        return presets.get(name);
+        return Map.copyOf(loadedPresets);
     }
 
     private void createDefaultPresets() {
@@ -66,10 +62,10 @@ public final class PresetContainer {
             Files.createDirectories(presetsFolderPath);
 
             var emptyPreset = new ReplacementPreset(Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-            configProvider.save(NO_REPLACE_PRESET_NAME + ".json", emptyPreset, ReplacementPreset.CODEC);
+            configProvider.save(NO_REPLACE_PRESET_NAME + PRESET_EXTENSION, emptyPreset, ReplacementPreset.CODEC);
 
             var defaultOverworldPreset = getDefaultOverworldPreset();
-            configProvider.save(DEFAULT_OVERWORLD_PRESET_NAME + ".json", defaultOverworldPreset, ReplacementPreset.CODEC);
+            configProvider.save(DEFAULT_OVERWORLD_PRESET_NAME + PRESET_EXTENSION, defaultOverworldPreset, ReplacementPreset.CODEC);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -99,13 +95,13 @@ public final class PresetContainer {
         list.add(new ReplacementPreset.Direct("minecraft:white_tulip", "tfc:plant/tulip_white"));
         list.add(new ReplacementPreset.Direct("minecraft:pink_tulip", "tfc:plant/tulip_pink"));
         list.add(new ReplacementPreset.Direct("minecraft:oxeye_daisy", "tfc:plant/oxeye_daisy"));
-        list.add(new ReplacementPreset.Direct("minecraft:cornflower", "tfc:plant/pickerelweed"));
+        list.add(new ReplacementPreset.Direct("minecraft:cornflower", "tfc:plant/grape_hyacinth"));
         list.add(new ReplacementPreset.Direct("minecraft:lily_of_the_valley", "tfc:plant/lily_of_the_valley"));
         list.add(new ReplacementPreset.Direct("minecraft:pink_petals", "tfc:plant/maiden_pink"));
-        list.add(new ReplacementPreset.Direct("minecraft:sunflower", "tfc:plant/calendula"));
+        list.add(new ReplacementPreset.Direct("minecraft:sunflower", "tfc:plant/hibiscus"));
         list.add(new ReplacementPreset.Direct("minecraft:lilac", "tfc:plant/lilac"));
         list.add(new ReplacementPreset.Direct("minecraft:rose_bush", "tfc:plant/rose"));
-        list.add(new ReplacementPreset.Direct("minecraft:peony", "tfc:plant/pulsatilla"));
+        list.add(new ReplacementPreset.Direct("minecraft:peony", "tfc:plant/foxglove"));
         list.add(new ReplacementPreset.Direct("minecraft:grass", "tfc:plant/bromegrass"));
         list.add(new ReplacementPreset.Direct("minecraft:fern", "tfc:plant/lady_fern"));
         list.add(new ReplacementPreset.Direct("minecraft:dead_bush", "tfc:plant/dead_bush"));
@@ -115,6 +111,7 @@ public final class PresetContainer {
         list.add(new ReplacementPreset.Direct("minecraft:seagrass", "tfc:plant/turtle_grass"));
         list.add(new ReplacementPreset.Direct("minecraft:sea_pickle", "tfc:sea_pickle"));
         list.add(new ReplacementPreset.Direct("minecraft:kelp", "tfc:plant/leafy_kelp"));
+        list.add(new ReplacementPreset.Direct("minecraft:kelp_plant", "tfc:plant/leafy_kelp_plant"));
         list.add(new ReplacementPreset.Direct("minecraft:granite", "tfc:rock/hardened/granite"));
         list.add(new ReplacementPreset.Direct("minecraft:granite_stairs", "tfc:rock/raw/granite_stairs"));
         list.add(new ReplacementPreset.Direct("minecraft:granite_slab", "tfc:rock/raw/granite_slab"));
@@ -160,10 +157,6 @@ public final class PresetContainer {
         list.add(new ReplacementPreset.Direct("minecraft:raw_copper_block", "minecraft:copper_block"));
         list.add(new ReplacementPreset.Direct("minecraft:raw_gold_block", "tfc:metal/block/gold"));
         list.add(new ReplacementPreset.Direct("minecraft:packed_mud", "tfc:smooth_mud_bricks"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_bricks", "tfc:mud_bricks/sandy_loam"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_brick_stairs", "tfc:mud_bricks/sandy_loam_stairs"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_brick_slab", "tfc:mud_bricks/sandy_loam_slab"));
-        list.add(new ReplacementPreset.Direct("minecraft:mud_brick_wall", "tfc:mud_bricks/sandy_loam_wall"));
         list.add(new ReplacementPreset.Direct("minecraft:sugar_cane", "tfc:wild_crop/sugarcane"));
         list.add(new ReplacementPreset.Direct("minecraft:copper_block", "tfc:metal/block/copper"));
         list.add(new ReplacementPreset.Direct("minecraft:cocoa", "minecraft:air"));
@@ -203,17 +196,12 @@ public final class PresetContainer {
                         "tfc:crop/barley",
                         "tfc:crop/oat",
                         "tfc:crop/rye",
-                        "tfc:crop/maize",
-                        "tfc:crop/wheat",
-                        "tfc:crop/rice"
+                        "tfc:crop/wheat"
                 )),
                 new ReplacementPreset.Random("minecraft:beetroots", true, List.of(
                         "tfc:crop/beet",
                         "tfc:crop/cabbage",
-                        "tfc:crop/green_bean",
-                        "tfc:crop/soybean",
-                        "tfc:crop/jute",
-                        "tfc:crop/papyrus"
+                        "tfc:crop/soybean"
                 )),
                 new ReplacementPreset.Random("minecraft:potatoes", true, List.of(
                         "tfc:crop/potato",
@@ -221,12 +209,10 @@ public final class PresetContainer {
                         "tfc:crop/garlic",
                         "tfc:crop/pumpkin",
                         "tfc:crop/melon",
-                        "tfc:crop/squash",
-                        "tfc:crop/sugarcane"
+                        "tfc:crop/squash"
                 )),
                 new ReplacementPreset.Random("minecraft:carrots", true, List.of(
                         "tfc:crop/carrot",
-                        "tfc:crop/tomato",
                         "tfc:crop/yellow_bell_pepper",
                         "tfc:crop/red_bell_pepper"
                 )),
@@ -269,8 +255,8 @@ public final class PresetContainer {
         var oreNames = List.of("ore");
         var woodNames = WoodType.values().map(WoodType::name).toList();
         var woodIgnore = List.of("bamboo");
-        var woodBlocksSet = Set.of(Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.BOOKSHELF, Blocks.CHISELED_BOOKSHELF);
-        var soilBlockSet = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.DIRT, Blocks.FARMLAND, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS);
+        var woodBlocksSet = Set.of(Blocks.CRAFTING_TABLE, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.BOOKSHELF, Blocks.CHISELED_BOOKSHELF, Blocks.AZALEA, Blocks.FLOWERING_AZALEA, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
+        var soilBlockSet = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT_PATH, Blocks.DIRT, Blocks.FARMLAND, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.MUD_BRICKS, Blocks.MUD_BRICK_STAIRS, Blocks.MUD_BRICK_SLAB, Blocks.MUD_BRICK_WALL);
 
         var list = new ArrayList<ReplacementPreset.TFCWorld>();
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
@@ -284,20 +270,20 @@ public final class PresetContainer {
                 continue;
             }
 
-            String conversionType;
+            TFCReplacementType conversionType;
             Block block = entry.getValue();
             if (woodBlocksSet.contains(block) || containsAny(name, woodNames, woodIgnore)) {
-                conversionType = ReplacementPreset.TFC_WOOD_TYPE;
+                conversionType = TFCReplacementType.WOOD;
             } else if (soilBlockSet.contains(block)) {
-                conversionType = ReplacementPreset.TFC_SOIL_TYPE;
+                conversionType = TFCReplacementType.SOIL;
             } else if (containsAny(name, brickNames)) {
-                conversionType = ReplacementPreset.TFC_BRICK_TYPE;
+                conversionType = TFCReplacementType.BRICK;
             } else if (containsAny(name, sandNames)) {
-                conversionType = ReplacementPreset.TFC_SAND_TYPE;
+                conversionType = TFCReplacementType.SAND;
             } else if (containsAny(name, oreNames)) {
-                conversionType = ReplacementPreset.TFC_ORE_TYPE;
+                conversionType = TFCReplacementType.ORE;
             } else if (containsAny(name, stoneNames, stoneIgnore)) {
-                conversionType = ReplacementPreset.TFC_STONE_TYPE;
+                conversionType = TFCReplacementType.STONE;
             } else {
                 continue;
             }

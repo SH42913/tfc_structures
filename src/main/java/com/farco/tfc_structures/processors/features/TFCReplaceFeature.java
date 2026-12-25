@@ -1,7 +1,7 @@
 package com.farco.tfc_structures.processors.features;
 
 import com.farco.tfc_structures.TFCStructuresMod;
-import com.farco.tfc_structures.config.ReplacementPreset;
+import com.farco.tfc_structures.config.TFCReplacementType;
 import com.farco.tfc_structures.mixin.tfc.ConnectedGrassBlockAccessorMixin;
 import com.farco.tfc_structures.mixin.tfc.ForestFeatureAccessorMixin;
 import com.farco.tfc_structures.processors.DummySurfaceBuilderContext;
@@ -15,6 +15,7 @@ import net.dries007.tfc.common.blocks.crop.CropBlock;
 import net.dries007.tfc.common.blocks.crop.DoubleCropBlock;
 import net.dries007.tfc.common.blocks.crop.WildCropBlock;
 import net.dries007.tfc.common.blocks.plant.ITallPlant;
+import net.dries007.tfc.common.blocks.plant.PlantBlock;
 import net.dries007.tfc.common.blocks.rock.Ore;
 import net.dries007.tfc.common.blocks.rock.Rock;
 import net.dries007.tfc.common.blocks.soil.SandBlockType;
@@ -22,6 +23,9 @@ import net.dries007.tfc.common.blocks.soil.SoilBlockType;
 import net.dries007.tfc.common.blocks.wood.Wood;
 import net.dries007.tfc.common.capabilities.food.FoodCapability;
 import net.dries007.tfc.common.capabilities.food.IFood;
+import net.dries007.tfc.common.fluids.FluidProperty;
+import net.dries007.tfc.common.fluids.IFluidLoggable;
+import net.dries007.tfc.common.fluids.TFCFluids;
 import net.dries007.tfc.util.Metal;
 import net.dries007.tfc.util.climate.OverworldClimateModel;
 import net.dries007.tfc.world.TFCChunkGenerator;
@@ -63,15 +67,14 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class TFCReplaceFeature implements ReplaceFeature {
     private static final TagKey<ConfiguredFeature<?, ?>> FOREST_TREES_TAG = TagKey.create(
@@ -83,7 +86,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
     private static final Direction[] HORIZONTAL_DIRECTIONS = new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
     private static final Direction[] SEARCH_DIRECTIONS = new Direction[]{Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
-    private final Map<ResourceLocation, String> replacementMap;
+    private final Map<ResourceLocation, TFCReplacementType> replacementMap;
 
     private final Map<Block, Wood.BlockType> blockToWoodBlockTypeMap;
     private final List<Pair<TagKey<Block>, Wood.BlockType>> tagToWoodBlockTypeMappings;
@@ -98,7 +101,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
     private RockSettings cachedSurfaceRock;
     private Wood cachedWood;
 
-    public TFCReplaceFeature(Map<ResourceLocation, String> replacementMap) {
+    public TFCReplaceFeature(Map<ResourceLocation, TFCReplacementType> replacementMap) {
         this.replacementMap = replacementMap;
 
         blockToWoodBlockTypeMap = Map.of(
@@ -138,6 +141,9 @@ public class TFCReplaceFeature implements ReplaceFeature {
                 new Pair<>(Blocks.ROOTED_DIRT, SoilBlockType.ROOTED_DIRT),
                 new Pair<>(Blocks.MUD, SoilBlockType.MUD),
                 new Pair<>(Blocks.MUD_BRICKS, SoilBlockType.MUD_BRICKS),
+                new Pair<>(Blocks.MUD_BRICK_STAIRS, SoilBlockType.MUD_BRICKS),
+                new Pair<>(Blocks.MUD_BRICK_SLAB, SoilBlockType.MUD_BRICKS),
+                new Pair<>(Blocks.MUD_BRICK_WALL, SoilBlockType.MUD_BRICKS),
                 new Pair<>(Blocks.MUDDY_MANGROVE_ROOTS, SoilBlockType.MUDDY_ROOTS),
                 new Pair<>(Blocks.PODZOL, SoilBlockType.ROOTED_DIRT),
                 new Pair<>(Blocks.MYCELIUM, SoilBlockType.ROOTED_DIRT)
@@ -210,26 +216,25 @@ public class TFCReplaceFeature implements ReplaceFeature {
             return null;
         }
 
-        String replacementType = replacementMap.get(originalLocation);
+        TFCReplacementType replacementType = replacementMap.get(originalLocation);
         if (replacementType == null) {
             return null;
         }
 
         return switch (replacementType) {
-            case ReplacementPreset.TFC_SKIP_TYPE -> null;
-            case ReplacementPreset.TFC_STONE_TYPE ->
+            case SKIP -> null;
+            case STONE ->
                     replaceTFCStone(originalState, originalState.is(TFCStructuresMod.MOSSY_TAG)
                             ? Rock.BlockType.MOSSY_COBBLE
                             : Rock.BlockType.SMOOTH);
-            case ReplacementPreset.TFC_BRICK_TYPE ->
+            case BRICK ->
                     replaceTFCStone(originalState, originalState.is(TFCStructuresMod.MOSSY_TAG)
                             ? Rock.BlockType.MOSSY_BRICKS
                             : Rock.BlockType.BRICKS);
-            case ReplacementPreset.TFC_WOOD_TYPE -> replaceTFCWood(originalState);
-            case ReplacementPreset.TFC_SOIL_TYPE -> replaceTFCSoil(level, pos, originalState);
-            case ReplacementPreset.TFC_SAND_TYPE -> replaceTFCSand(level, pos, originalState);
-            case ReplacementPreset.TFC_ORE_TYPE -> replaceTFCOre(originalState);
-            default -> throw new RuntimeException("Type " + replacementType + " is not supported");
+            case WOOD -> replaceTFCWood(originalState);
+            case SOIL -> replaceTFCSoil(level, pos, originalState);
+            case SAND -> replaceTFCSand(level, pos, originalState);
+            case ORE -> replaceTFCOre(originalState);
         };
     }
 
@@ -322,9 +327,39 @@ public class TFCReplaceFeature implements ReplaceFeature {
             blockType = SoilBlockType.DIRT;
         }
 
+        if (blockType == SoilBlockType.MUD_BRICKS) {
+            return replaceTFCMudBricks(level, pos, original);
+        }
+
         SurfaceState surfaceState = SoilSurfaceState.buildType(blockType);
         SurfaceBuilderContext context = buildSoilContext(level, pos);
         return surfaceState.getState(context).getBlock();
+    }
+
+    private Block replaceTFCMudBricks(WorldGenLevel level, BlockPos pos, BlockState original) {
+        var mudBricks = TFCBlocks.SOIL.get(SoilBlockType.MUD_BRICKS);
+
+        // In dry climate TFC surface gives sand instead of soil, so SANDY_LOAM is used then
+        SurfaceBuilderContext context = buildSoilContext(level, pos);
+        Block surfaceBlock = SoilSurfaceState.buildType(SoilBlockType.MUD_BRICKS).getState(context).getBlock();
+        SoilBlockType.Variant variant = SoilBlockType.Variant.SANDY_LOAM;
+        for (var entry : mudBricks.entrySet()) {
+            if (entry.getValue().get() == surfaceBlock) {
+                variant = entry.getKey();
+                break;
+            }
+        }
+
+        var decorations = TFCBlocks.MUD_BRICK_DECORATIONS.get(variant);
+        if (original.is(BlockTags.STAIRS)) {
+            return decorations.stair().get();
+        } else if (original.is(BlockTags.SLABS)) {
+            return decorations.slab().get();
+        } else if (original.is(BlockTags.WALLS)) {
+            return decorations.wall().get();
+        } else {
+            return mudBricks.get(variant).get();
+        }
     }
 
     private Block replaceTFCSand(WorldGenLevel level, BlockPos pos, BlockState original) {
@@ -522,11 +557,74 @@ public class TFCReplaceFeature implements ReplaceFeature {
     }
 
     @Override
-    public void postProcessBlock(BlockPos pos, Block originalBlock, Block newBlock, BlockState newState, PostProcessHelper postProcessHelper) {
-        postProcessTallPlants(pos, originalBlock, newBlock, newState, postProcessHelper);
+    public void postProcessBlock(BlockPos pos, BlockState originalState, Block newBlock, BlockState newState, PostProcessHelper postProcessHelper) {
+        newState = postProcessFluid(pos, originalState, newState, postProcessHelper);
+        newState = postProcessPlantStage(pos, newState, postProcessHelper);
+        postProcessTallPlants(pos, originalState.getBlock(), newBlock, newState, postProcessHelper);
 
         postProcessDecayingBlock(pos, newBlock, postProcessHelper);
         postProcessShelves(pos, newState, postProcessHelper);
+    }
+
+    private static BlockState postProcessFluid(BlockPos pos, BlockState originalState, BlockState newState, PostProcessHelper helper) {
+        if (!(newState.getBlock() instanceof IFluidLoggable fluidLoggable)) {
+            return newState;
+        }
+
+        Fluid fluid = originalState.getFluidState().getType();
+        if (fluid == Fluids.EMPTY) {
+            return newState;
+        }
+
+        if (!helper.level.getBlockState(pos).is(newState.getBlock())) {
+            return newState;
+        }
+
+        FluidProperty fluidProperty = fluidLoggable.getFluidProperty();
+        fluid = resolveFluid(fluidProperty, fluid);
+        if (fluid == Fluids.EMPTY) {
+            return newState;
+        }
+
+        newState = newState.setValue(fluidProperty, fluidProperty.keyFor(fluid));
+        helper.updateBlock(pos, newState);
+        return newState;
+    }
+
+    private static Fluid resolveFluid(FluidProperty fluidProperty, Fluid fluid) {
+        if (fluidProperty.canContain(fluid)) {
+            return fluid;
+        }
+
+        Fluid saltWater = TFCFluids.SALT_WATER.getSource();
+        if (fluid.isSame(Fluids.WATER) && fluidProperty.canContain(saltWater)) {
+            return saltWater;
+        }
+
+        return Fluids.EMPTY;
+    }
+
+    private static BlockState withFluidAt(BlockState state, BlockPos pos, PostProcessHelper helper) {
+        if (!(state.getBlock() instanceof IFluidLoggable fluidLoggable)) {
+            return state;
+        }
+
+        FluidProperty fluidProperty = fluidLoggable.getFluidProperty();
+        Fluid fluid = resolveFluid(fluidProperty, helper.level.getBlockState(pos).getFluidState().getType());
+        return state.setValue(fluidProperty, fluidProperty.keyFor(fluid));
+    }
+
+    private static BlockState postProcessPlantStage(BlockPos pos, BlockState newState, PostProcessHelper helper) {
+        if (!(newState.getBlock() instanceof PlantBlock plant)) {
+            return newState;
+        }
+
+        BlockState stagedState = plant.updateStateWithCurrentMonth(newState);
+        if (stagedState != newState && helper.level.getBlockState(pos).is(plant)) {
+            helper.updateBlock(pos, stagedState);
+        }
+
+        return stagedState;
     }
 
     private void postProcessTallPlants(BlockPos pos, Block originalBlock, Block newBlock, BlockState newState, PostProcessHelper helper) {
@@ -540,31 +638,43 @@ public class TFCReplaceFeature implements ReplaceFeature {
         }
 
         BlockPos bottomPos = detectBottomBlock(helper.level, pos, originalBlock);
+        BlockPos topPos = detectTopBlock(helper.level, pos, originalBlock);
         postProcessGroundUnderPlant(bottomPos, newBlock, helper);
 
-        BlockPos currentPos = bottomPos;
-        BlockPos topPos = detectTopBlock(helper.level, pos, originalBlock);
+        BlockPos upperPos = bottomPos.above();
+        boolean canPlaceUpper = upperPos.getY() <= topPos.getY() || helper.level.isEmptyBlock(upperPos);
+        if (isTallPlant && !canPlaceUpper) {
+            helper.setEmptyState(bottomPos, helper.level.getBlockState(bottomPos));
+            return;
+        }
+
         BlockState baseState = helper.copyProperties(newBlock.defaultBlockState(), newState);
-        while (currentPos.getY() < topPos.getY()) {
-            var state = baseState;
-            if (isTallPlant) {
-                state = state.setValue(tallPlantProperty, ITallPlant.Part.LOWER);
-            } else {
-                state = state.setValue(doubleCropProperty, DoubleCropBlock.Part.BOTTOM);
-            }
-
-            helper.setPostProcessBlock(currentPos, state);
-            currentPos = currentPos.above();
+        if (canPlaceUpper && newBlock instanceof DoubleCropBlock crop) {
+            var ageProperty = crop.getAgeProperty();
+            baseState = baseState.setValue(ageProperty, Collections.max(ageProperty.getPossibleValues()));
         }
 
-        var topState = baseState;
-        if (isTallPlant) {
-            topState = topState.setValue(tallPlantProperty, ITallPlant.Part.UPPER);
-        } else {
-            topState = topState.setValue(doubleCropProperty, DoubleCropBlock.Part.TOP);
+        var tallGrassAgeProperty = TFCBlockStateProperties.AGE_3;
+        boolean isTallOriginal = topPos.getY() > bottomPos.getY();
+        if (isTallPlant && isTallOriginal && baseState.hasProperty(tallGrassAgeProperty)) {
+            baseState = baseState.setValue(tallGrassAgeProperty, 3);
         }
 
-        helper.setPostProcessBlock(topPos, topState);
+        BlockState lowerState = isTallPlant
+                ? baseState.setValue(tallPlantProperty, ITallPlant.Part.LOWER)
+                : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.BOTTOM);
+        helper.replaceOtherBlock(bottomPos, withFluidAt(lowerState, bottomPos, helper));
+
+        if (canPlaceUpper) {
+            BlockState upperState = isTallPlant
+                    ? baseState.setValue(tallPlantProperty, ITallPlant.Part.UPPER)
+                    : baseState.setValue(doubleCropProperty, DoubleCropBlock.Part.TOP);
+            helper.replaceOtherBlock(upperPos, withFluidAt(upperState, upperPos, helper));
+        }
+
+        for (BlockPos extraPos = upperPos.above(); extraPos.getY() <= topPos.getY(); extraPos = extraPos.above()) {
+            helper.setEmptyState(extraPos, helper.level.getBlockState(extraPos));
+        }
     }
 
     private static void postProcessDecayingBlock(BlockPos pos, Block newBlock, PostProcessHelper helper) {
@@ -627,7 +737,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
 
         if (chosenDirection != null && newState.getValue(BlockStateProperties.HORIZONTAL_FACING) != chosenDirection) {
             newState = newState.setValue(BlockStateProperties.HORIZONTAL_FACING, chosenDirection);
-            helper.level.setBlock(pos, newState, Block.UPDATE_NONE);
+            helper.updateBlock(pos, newState);
         }
     }
 
@@ -664,11 +774,13 @@ public class TFCReplaceFeature implements ReplaceFeature {
         var soilContext = buildSoilContext(helper.level, groundPos);
         var grassState = SurfaceStates.GRASS.getState(soilContext);
         if (newBlock instanceof CropBlock) {
-            var connectedGrassAccessor = (ConnectedGrassBlockAccessorMixin) grassState.getBlock();
-            var farmlandState = connectedGrassAccessor.getFarmlandSupplier().get().defaultBlockState();
-            helper.setPostProcessBlock(groundPos, farmlandState);
+            // In dry regions SurfaceStates.GRASS returns sand instead of grass, so there is no farmland to place
+            if (grassState.getBlock() instanceof ConnectedGrassBlockAccessorMixin connectedGrassAccessor) {
+                var farmlandState = connectedGrassAccessor.getFarmlandSupplier().get().defaultBlockState();
+                helper.replaceOtherBlock(groundPos, farmlandState);
+            }
         } else if (newBlock instanceof WildCropBlock) {
-            helper.setPostProcessBlock(groundPos, grassState);
+            helper.replaceOtherBlock(groundPos, grassState);
         }
     }
 }

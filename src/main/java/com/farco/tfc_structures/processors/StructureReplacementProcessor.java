@@ -96,6 +96,9 @@ public class StructureReplacementProcessor {
             BlockEntity originalEntity = level.getBlockEntity(pos);
             Block newBlock = getReplacementBlock(level, pos, originalState);
             if (newBlock == null) {
+                if (originalEntity != null && CommonConfig.getOverrideLootTablesForAllBlocks()) {
+                    overrideLootTableInPlace(originalEntity, level);
+                }
                 continue;
             }
 
@@ -111,7 +114,7 @@ public class StructureReplacementProcessor {
             }
 
             for (ReplaceFeature feature : replaceFeatures) {
-                feature.postProcessBlock(pos, originalBlock, newBlock, newState, postProcessHelper);
+                feature.postProcessBlock(pos, originalState, newBlock, newState, postProcessHelper);
             }
         }
 
@@ -142,7 +145,7 @@ public class StructureReplacementProcessor {
         }
 
         if (newEntity == null) {
-            TFCStructuresMod.LOGGER.error("Replacement block {} can't fully replace {} due first one is not EntityBlock", newState.getBlock(), originalState.getBlock());
+            TFCStructuresMod.LOGGER.warn("{} at {} replaced with {} without block entity, its data is dropped", originalState.getBlock(), pos, newState.getBlock());
             return;
         }
 
@@ -151,16 +154,29 @@ public class StructureReplacementProcessor {
 
         CompoundTag originalTag = originalEntity.saveWithFullMetadata();
         overrideLootTableInTag(originalTag, lootDataManager);
-        initNonLootTableChest(originalTag, lootDataManager, random);
+        if (newEntity instanceof RandomizableContainerBlockEntity) {
+            initNonLootTableChest(originalTag, lootDataManager, random);
+        }
         newEntity.load(originalTag);
         newEntity.setChanged();
 
         chunkAccess.setBlockEntity(newEntity);
     }
 
-    private void overrideLootTableInTag(CompoundTag originalTag, LootDataManager lootDataManager) {
+    private void overrideLootTableInPlace(BlockEntity entity, WorldGenLevel level) {
+        //noinspection DataFlowIssue due WorldGenLevel always has Server
+        LootDataManager lootDataManager = level.getServer().getLootData();
+
+        CompoundTag tag = entity.saveWithFullMetadata();
+        if (overrideLootTableInTag(tag, lootDataManager)) {
+            entity.load(tag);
+            entity.setChanged();
+        }
+    }
+
+    private boolean overrideLootTableInTag(CompoundTag originalTag, LootDataManager lootDataManager) {
         if (!originalTag.contains(LOOT_TABLE_NAME)) {
-            return;
+            return false;
         }
 
         String originalLootTable = originalTag.getString(LOOT_TABLE_NAME);
@@ -170,14 +186,19 @@ public class StructureReplacementProcessor {
                 ? structureData.lootTablesOverrideMap().get(originalLootTable)
                 : null;
 
-        if (newLootTable == null && CommonConfig.FALLBACK_TO_TFC_STRUCTURES_LOOT.get()) {
-            newLootTable = originalLootTable.replaceFirst("minecraft", TFCStructuresMod.MODID);
+        if (newLootTable == null && TFCStructuresMod.TFC_IS_LOADED && CommonConfig.getFallbackToTfcStructuresLoot()) {
+            ResourceLocation originalLocation = ResourceLocation.tryParse(originalLootTable);
+            if (originalLocation != null && originalLocation.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)) {
+                newLootTable = ResourceLocation.fromNamespaceAndPath(TFCStructuresMod.MODID, originalLocation.getPath()).toString();
+            }
         }
 
-        if (newLootTable != null) {
-            TFCStructuresMod.LOGGER.debug("LootTable {} will be replaced with {}", originalLootTable, newLootTable);
-            setLootTableToTag(originalTag, lootDataManager, newLootTable);
+        if (newLootTable == null) {
+            return false;
         }
+
+        TFCStructuresMod.LOGGER.debug("LootTable {} will be replaced with {}", originalLootTable, newLootTable);
+        return setLootTableToTag(originalTag, lootDataManager, newLootTable);
     }
 
     private void initNonLootTableChest(CompoundTag originalTag, LootDataManager lootDataManager, RandomSource random) {
@@ -201,16 +222,18 @@ public class StructureReplacementProcessor {
         }
     }
 
-    private static void setLootTableToTag(CompoundTag originalTag, LootDataManager lootDataManager, String newLootTable) {
+    private static boolean setLootTableToTag(CompoundTag originalTag, LootDataManager lootDataManager, String newLootTable) {
         if (newLootTable == null || newLootTable.isEmpty()) {
-            return;
+            return false;
         }
 
         var lootTableLocation = ResourceLocation.parse(newLootTable);
         if (lootDataManager.getLootTable(lootTableLocation) != LootTable.EMPTY) {
             originalTag.putString(LOOT_TABLE_NAME, newLootTable);
+            return true;
         } else {
             TFCStructuresMod.LOGGER.warn("Can't use lootTable {} due it's not valid", newLootTable);
+            return false;
         }
     }
 

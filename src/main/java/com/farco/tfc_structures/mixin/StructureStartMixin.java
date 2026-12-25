@@ -49,14 +49,15 @@ public abstract class StructureStartMixin {
             return;
         }
 
-        @Nullable StructureConfig.Data structureData = TFCStructuresMod.structureConfig.getDataByLocation(location);
+        TFCStructuresMod.LoadedConfigs configs = TFCStructuresMod.getConfigs();
+        @Nullable StructureConfig.Data structureData = configs.structure().getDataByLocation(location);
         if (structureData == null) {
             TFCStructuresMod.LOGGER.warn("Can't get structure data for {}", location);
             return;
         }
 
         String name = structureData.replacementPreset();
-        ReplacementPreset replacementPreset = TFCStructuresMod.presetContainer.getPresetByName(name);
+        ReplacementPreset replacementPreset = configs.getPreset(name);
         if (replacementPreset == null) {
             TFCStructuresMod.LOGGER.error("Replacement Preset {} was not found, so {} will use default blocks", name, location);
             return;

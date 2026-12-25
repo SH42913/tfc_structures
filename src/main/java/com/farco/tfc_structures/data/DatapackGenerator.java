@@ -44,6 +44,10 @@ public final class DatapackGenerator {
         this.datapackFolderPath = this.datapacksFolderPath.resolve(DATA_PACK_FOLDER_NAME);
     }
 
+    public Path getDatapacksFolderPath() {
+        return datapacksFolderPath;
+    }
+
     public void refreshDatapack(WorldgenConfig worldgenConfig) {
         try {
             initDatapackIfNeeded();
@@ -103,10 +107,10 @@ public final class DatapackGenerator {
 
         Files.createDirectories(blockTagsFolder);
 
-        generateTag(blockTagsFolder, TFCStructuresMod.MOSSY_TAG_NAME, buildTagFileFromIds(CommonConfig.MOSSY_BLOCKS.get()));
-        generateTag(blockTagsFolder, TFCStructuresMod.STRIPPED_LOG_TAG_NAME, buildTagFileFromIds(CommonConfig.STRIPPED_LOGS.get()));
-        generateTag(blockTagsFolder, TFCStructuresMod.STRIPPED_WOOD_TAG_NAME, buildTagFileFromIds(CommonConfig.STRIPPED_WOOD.get()));
-        generateTag(blockTagsFolder, TFCStructuresMod.CRACKED_BRICKS_TAG_NAME, buildTagFileFromIds(CommonConfig.CRACKED_BRICKS.get()));
+        generateTag(blockTagsFolder, TFCStructuresMod.MOSSY_TAG_NAME, buildTagFileFromIds(CommonConfig.getMossyBlocks()));
+        generateTag(blockTagsFolder, TFCStructuresMod.STRIPPED_LOG_TAG_NAME, buildTagFileFromIds(CommonConfig.getStrippedLogs()));
+        generateTag(blockTagsFolder, TFCStructuresMod.STRIPPED_WOOD_TAG_NAME, buildTagFileFromIds(CommonConfig.getStrippedWood()));
+        generateTag(blockTagsFolder, TFCStructuresMod.CRACKED_BRICKS_TAG_NAME, buildTagFileFromIds(CommonConfig.getCrackedBricks()));
     }
 
     private TagFile buildTagFileFromIds(List<? extends String> elementIds) {

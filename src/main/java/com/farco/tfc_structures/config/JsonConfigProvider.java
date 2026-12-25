@@ -2,6 +2,7 @@ package com.farco.tfc_structures.config;
 
 import com.google.gson.*;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 
 import java.io.BufferedReader;
@@ -32,23 +33,23 @@ public class JsonConfigProvider {
     }
 
     public <T> T load(String configName, Codec<T> codec, Supplier<T> defaultConfigSupplier) {
-        try {
-            Path configPath = getConfigPath(configName);
-            if (Files.exists(configPath)) {
-                BufferedReader reader = Files.newBufferedReader(configPath);
-                JsonElement json = JsonParser.parseReader(reader);
-                reader.close();
-
-                return codec.parse(JsonOps.INSTANCE, json).result().orElseThrow();
-            } else {
-                T config = defaultConfigSupplier.get();
-                save(configName, config, codec);
-                return config;
-            }
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        Path configPath = getConfigPath(configName);
+        if (!Files.exists(configPath)) {
+            T config = defaultConfigSupplier.get();
+            save(configName, config, codec);
+            return config;
         }
+
+        JsonElement json;
+        try (BufferedReader reader = Files.newBufferedReader(configPath)) {
+            json = JsonParser.parseReader(reader);
+        } catch (IOException | JsonParseException e) {
+            throw new IllegalStateException("Can't read config " + configPath + ": " + e.getMessage(), e);
+        }
+
+        DataResult<T> result = codec.parse(JsonOps.INSTANCE, json);
+        return result.result().orElseThrow(() -> new IllegalStateException("Can't parse config " + configPath + ": "
+                + result.error().map(DataResult.PartialResult::message).orElse("unknown error")));
     }
 
     public <T> void save(String configName, T config, Codec<T> codec) {
